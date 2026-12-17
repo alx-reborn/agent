@@ -72,4 +72,8 @@ jobs:
       - uses: taiki-e/install-action@v2
         with:
           tool: cargo-nextest
+      # pi-env tests run the daemon binary: build it first and point the tests at it.
+      - run: cargo build --locked -p pi-env-daemon --bin pi-env
       - run: cargo nextest run --workspace --locked --profile ci
+        env:
+          PI_ENV_DAEMON: ${{ github.workspace }}/agent-harness/target/debug/pi-env
