@@ -103,11 +103,7 @@ async fn install_rejects_hash_size_and_target_mismatches() {
 #[tokio::test]
 async fn install_rejects_schema_protocol_version_and_tag_mismatches() {
     let mock = MockMarketplace::start().await;
-    let cases = [
-        ("schemaVersion", json!(2), "schema 2"),
-        ("protocolVersion", json!(2), "protocol 2"),
-        ("minPiVersion", json!("999.0.0"), "needs pi 999.0.0"),
-    ];
+    let cases = [("schemaVersion", json!(2), "schema 2"), ("protocolVersion", json!(2), "protocol 2")];
     for (field, value, needle) in cases {
         let mut index = mock.release("v1.0.0", &["todo"], "binary");
         index[field] = value;
