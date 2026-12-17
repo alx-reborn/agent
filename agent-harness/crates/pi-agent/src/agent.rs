@@ -14,10 +14,11 @@ use tokio::sync::watch;
 use tokio_util::sync::CancellationToken;
 
 use crate::abort_grace::{AbortClock, finish_or_detach, grace_elapsed};
+use crate::loop_socket::{AgentLoop, DefaultLoop};
 
 use crate::agent_loop::{
     AfterToolCallFn, AgentContext, AgentLoopConfig, ApiKeyFn, BeforeToolCallFn, CallableToolsFn, ConvertToLlmFn,
-    EventSink, MessageSource, StreamFn, TransformContextFn, run_agent_loop, run_agent_loop_continue,
+    EventSink, MessageSource, StreamFn, TransformContextFn,
 };
 use crate::hooks::{AgentEventHookFn, FinishTurnFn, PrepareNextTurnFn, PrepareRequestFn};
 use crate::types::{AgentEvent, SharedTool, ToolExecutionMode};
@@ -129,6 +130,7 @@ enum AnyListener {
 }
 
 struct Inner {
+    agent_loop: Mutex<Arc<dyn AgentLoop>>,
     state: Mutex<AgentState>,
     hooks: Mutex<AgentHooks>,
     steering: Mutex<MessageQueue>,
@@ -167,6 +169,7 @@ impl Agent {
         };
         Self {
             inner: Arc::new(Inner {
+                agent_loop: Mutex::new(Arc::new(DefaultLoop)),
                 state: Mutex::new(state),
                 hooks: Mutex::new(AgentHooks::default()),
                 steering: Mutex::new(MessageQueue::default()),
@@ -367,6 +370,15 @@ impl Agent {
         }
     }
 
+    /// ALX: replace the loop that runs the turns. A run in progress keeps the loop it started with.
+    pub fn set_agent_loop(&self, agent_loop: Arc<dyn AgentLoop>) {
+        *lock(&self.inner.agent_loop) = agent_loop;
+    }
+
+    fn agent_loop(&self) -> Arc<dyn AgentLoop> {
+        lock(&self.inner.agent_loop).clone()
+    }
+
     /// Wait until the run, including the listeners' handling of `agent_end`, has finished.
     pub async fn wait_for_idle(&self) {
         let mut receiver = self.inner.running.subscribe();
@@ -393,7 +405,7 @@ impl Agent {
         let cancel = self.begin_run()?;
         let (mut context, config) = self.snapshot(skip_initial_steering_poll);
         let sink = self.sink(cancel.clone());
-        run_agent_loop(messages, &mut context, &config, sink, cancel).await;
+        self.agent_loop().run(messages, &mut context, &config, sink, cancel).await;
         self.finish_run();
         Ok(())
     }
@@ -422,7 +434,7 @@ impl Agent {
         let cancel = self.begin_run()?;
         let (mut context, config) = self.snapshot(false);
         let sink = self.sink(cancel.clone());
-        let result = run_agent_loop_continue(&mut context, &config, sink, cancel).await;
+        let result = self.agent_loop().resume(&mut context, &config, sink, cancel).await;
         self.finish_run();
         result.map(|_| ())
     }

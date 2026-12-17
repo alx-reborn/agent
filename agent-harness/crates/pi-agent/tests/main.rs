@@ -7,6 +7,7 @@ mod agent_loop;
 mod agent_queues;
 mod event_hook;
 mod hooks;
+mod loop_socket;
 mod nested;
 mod proxy;
 mod registry;

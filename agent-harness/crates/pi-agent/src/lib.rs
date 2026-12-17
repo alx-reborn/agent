@@ -5,6 +5,7 @@ pub mod agent;
 pub mod agent_loop;
 pub mod described;
 pub mod hooks;
+pub mod loop_socket;
 pub mod nested;
 pub mod proxy;
 pub mod registry;
@@ -26,6 +27,7 @@ pub use hooks::{
     AgentEventHookFn, AgentLoopTurnUpdate, AgentRequestUpdate, AgentTurnContext, AgentTurnDecision, FinishTurnFn,
     PrepareNextTurnContext, PrepareNextTurnFn, PrepareRequestContext, PrepareRequestFn,
 };
+pub use loop_socket::{AgentLoop, DefaultLoop};
 pub use nested::{
     ExecuteToolOptions, NESTED_CALL_LIMITS, NestedCallLimits, NestedCallRecorder, NestedCallSummary,
     NestedToolCallHost, NestedToolCallRunner, ToolContext, combine_usage,
