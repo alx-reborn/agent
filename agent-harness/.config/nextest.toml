@@ -1,0 +1,68 @@
+# Test tiers (see docs/alx/TESTING.md):
+#   fast : cargo nextest run --workspace --profile fast   (before a commit)
+#   ci   : cargo nextest run --workspace --profile ci     (FULL tier: everything runnable)
+# The pi-env tests need PI_ENV_DAEMON=target/debug/pi-env (run `cargo build -p pi-env-daemon` first).
+
+# These test binaries have their own main and do not support `--list`, so nextest cannot run
+# them. CI runs them with `cargo test --test <name>` (see .github/workflows/ci.yml).
+[profile.default]
+default-filter = """
+not (binary(=node_fork) | binary(=node_cluster) | binary(=node_ipc_missing_handle)
+  | binary(=node_ipc_recovery) | binary(=node_ipc_windows_diag) | binary(=node_ipc_cloexec)
+  | binary(=chord2_manager_child))
+"""
+slow-timeout = { period = "30s", terminate-after = 1 }
+
+# FAST tier: the default filter above, plus everything ALX does not use, skipped BY NAME OR BINARY.
+# No test is deleted or edited; the `ci` profile still runs all of them. What is skipped:
+#   pi-js                  JavaScript/Node runtime and Node-compat tests
+#   pi-evals               evals
+#   pi-server, pi-client   server and client
+#   pi-env, pi-env-daemon  remote env (ssh, remote, conformance) and its daemon
+#   pi-durable, pi-chord   inside the binary and slow: full tier only
+#   pi-coding-agent  extensions:: (JS extension host), experimental:: (server/client),
+#                    packages:: (npm/git packages), update::/cli_update:: (self-update, Homebrew),
+#                    tree_selector::upstream (upstream parity)
+#   pi-tui utils_parity::, xtask parity::   upstream parity checks
+#   pi-coding-agent::experimental_radius, pi-ai radius tests   removed Radius
+[profile.fast]
+fail-fast = false
+failure-output = "immediate-final"
+default-filter = """
+not (binary(=node_fork) | binary(=node_cluster) | binary(=node_ipc_missing_handle)
+  | binary(=node_ipc_recovery) | binary(=node_ipc_windows_diag) | binary(=node_ipc_cloexec)
+  | binary(=chord2_manager_child))
+& not (
+  package(pi-js) | package(pi-evals) | package(pi-server) | package(pi-client)
+  | package(pi-env) | package(pi-env-daemon) | package(pi-durable) | package(pi-chord)
+  | (package(pi-coding-agent) & test(/^(extensions|experimental|packages|update|cli_update)::/))
+  | (package(pi-coding-agent) & test(/tree_selector::upstream/))
+  | (package(pi-tui) & test(/^utils_parity::/))
+  | (package(xtask) & test(/^parity::/))
+  | binary(=experimental_radius)
+  | (package(pi-ai) & test(/radius/))
+)
+"""
+
+# ci = FULL tier. Same filter as default; only the timeouts, retries and reporting are set.
+[profile.ci]
+fail-fast = false
+failure-output = "immediate-final"
+
+# Timeouts and retries (below, under profile.default) apply to every profile, so a hung test
+# can never block a run. A test is killed 30 s after it starts.
+
+# Known slow tests (measured 5-35 s alone, more under load): 120 s.
+[[profile.default.overrides]]
+filter = """
+test(/tools_images::/) | test(/snapshot_of_each_eager_language/) | test(/cli_update::timings_go_to_stderr/)
+| test(/native_provider::a_failing_or_unfinished_stream/) | test(/cache::tests::random_documents_streamed/)
+| test(/retention_edges::/) | test(/harness_ownership::bridges::/) | test(/utf8::tests::/)
+| test(/sdk_settings_replay::/) | test(/rpc::abort::/)
+"""
+slow-timeout = { period = "120s", terminate-after = 1 }
+
+# Known flaky: acp_client::register_tests rewrite a process-wide global from parallel tests.
+[[profile.default.overrides]]
+filter = "test(/acp_client::register_tests/)"
+retries = 2

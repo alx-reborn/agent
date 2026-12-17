@@ -1,0 +1,88 @@
+name: Upstream sync
+
+# agent-harness/UPSTREAM holds the upstream commit our code is based on (line 1) and its URL (line 2).
+# Every week: take what upstream changed since that commit and apply it to agent-harness/.
+on:
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: agent-harness
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-nextest
+
+      - name: Diff between the recorded commit and the latest upstream main
+        run: |
+          old=$(sed -n 1p agent-harness/UPSTREAM)
+          url=$(sed -n 2p agent-harness/UPSTREAM)
+          git clone --quiet "$url" "$RUNNER_TEMP/up"
+          new=$(git -C "$RUNNER_TEMP/up" rev-parse --short=8 origin/HEAD)
+          if git -C "$RUNNER_TEMP/up" merge-base --is-ancestor "$new" "$old"; then
+            echo "Already at $old"; exit 0
+          fi
+          ours=$(sed -n '/^\[workspace.package\]/,/^\[/{s/^version = "\(.*\)"/\1/p;}' agent-harness/Cargo.toml | head -1)
+          # Our version number replaces upstream's in both snapshots, so a release never conflicts with it.
+          snapshot() {
+            git -C "$RUNNER_TEMP/up" checkout --quiet "$1"
+            v=$(sed -n '/^\[workspace.package\]/,/^\[/{s/^version = "\(.*\)"/\1/p;}' "$RUNNER_TEMP/up/Cargo.toml" | head -1)
+            sed -i "s/^version = \"$v\"$/version = \"$ours\"/" "$RUNNER_TEMP/up/Cargo.toml" "$RUNNER_TEMP/up/Cargo.lock"
+            git -C "$RUNNER_TEMP/up" -c user.name=sync -c user.email=sync@localhost commit --quiet -am "normalised $1" --allow-empty
+            git -C "$RUNNER_TEMP/up" rev-parse HEAD
+          }
+          a=$(snapshot "$old"); b=$(snapshot "$new")
+          git -C "$RUNNER_TEMP/up" diff --binary "$a" "$b" > "$RUNNER_TEMP/upstream.patch"
+          # Upstream objects in our repository, so --3way can find the original files.
+          git fetch --quiet --no-tags "$RUNNER_TEMP/up" "$a" "$b"
+          echo "NEW=$new" >> "$GITHUB_ENV"
+
+      - name: Apply
+        id: apply
+        if: env.NEW != ''
+        run: |
+          git config user.name alx-bot
+          git config user.email alx-bot@users.noreply.github.com
+          git checkout -b "sync/upstream-$NEW"
+          if git apply --3way --directory=agent-harness "$RUNNER_TEMP/upstream.patch"; then
+            sed -i "1s/.*/$NEW/" agent-harness/UPSTREAM
+          else
+            git diff --name-only --diff-filter=U > "$RUNNER_TEMP/conflicts.txt"
+            echo "conflict=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Conflicts, open an issue
+        if: steps.apply.outputs.conflict == 'true'
+        run: |
+          { echo "Upstream $NEW does not apply cleanly to agent-harness/. Files with conflicts:"; echo; sed 's/^/- /' "$RUNNER_TEMP/conflicts.txt"
+            echo; echo "Patches we carry: agent-harness/docs/alx/PATCHES.md"; } > "$RUNNER_TEMP/issue.md"
+          gh issue create --title "Upstream sync to $NEW has conflicts" --body-file "$RUNNER_TEMP/issue.md"
+
+      - name: Build and fast tests, open the pull request
+        if: env.NEW != '' && steps.apply.outputs.conflict != 'true'
+        working-directory: agent-harness
+        run: |
+          cargo build --release -p pi-coding-agent --bin alxa
+          cargo nextest run --workspace --profile fast
+          cd ..
+          git add -A
+          git commit --quiet -m "chore: sync agent-harness to upstream $NEW"
+          git push origin "sync/upstream-$NEW"
+          gh pr create --base main --head "sync/upstream-$NEW" --title "Sync agent-harness to upstream $NEW" \
+            --body "Weekly sync. The build and the fast tests passed in this run. Check docs/alx/PATCHES.md for patches that touch changed files."

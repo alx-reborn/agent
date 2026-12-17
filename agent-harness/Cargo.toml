@@ -1,0 +1,87 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/pi-ai",
+    "crates/pi-agent",
+    "crates/pi-chord",
+    "crates/pi-client",
+    "crates/pi-codemode",
+    "crates/pi-coding-agent",
+    "crates/pi-durable",
+    "crates/pi-embedded",
+    "crates/pi-env",
+    "crates/pi-env-daemon",
+    "crates/pi-evals",
+    "crates/pi-js",
+    "crates/pi-mcp",
+    "crates/pi-protocol",
+    "crates/pi-schema",
+    "crates/pi-server",
+    "crates/pi-telemetry",
+    "crates/pi-tui",
+    "xtask",
+]
+exclude = ["vendor/rquickjs-sys"]
+
+[workspace.package]
+version = "0.0.1"
+edition = "2024"
+license = "MIT"
+repository = "https://github.com/yannelli/pi-rust"
+rust-version = "1.85"
+publish = false
+
+[workspace.dependencies]
+pi-ai = { path = "crates/pi-ai" }
+pi-agent = { path = "crates/pi-agent" }
+pi-schema = { path = "crates/pi-schema" }
+pi-telemetry = { path = "crates/pi-telemetry" }
+anyhow = "1"
+async-trait = "0.1"
+futures = "0.3"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+thiserror = "2"
+tokio = { version = "1", features = ["full"] }
+tokio-util = "0.7"
+reqwest = { version = "0.12", default-features = false, features = ["json", "stream", "rustls-tls"] }
+ring = "0.17"
+base64 = "0.22"
+tempfile = "3"
+crc32fast = "1"
+ruzstd = "0.8"
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+tokio-tungstenite = { version = "0.30", default-features = false, features = ["connect", "handshake", "__rustls-tls"] }
+tokio-rustls = { version = "0.26", default-features = false }
+webpki-roots = "1"
+icu_segmenter = { version = "2.1", default-features = false, features = ["compiled_data"] }
+
+# rquickjs-sys 0.14.0 with one line added to quickjs.c: a module that only waited for an async
+# dependency clears `async_evaluation` when it runs (ECMA-262 AsyncModuleExecutionFulfilled),
+# so a later dynamic import of it settles. Remove when a release of rquickjs-sys has the fix.
+[patch.crates-io]
+rquickjs-sys = { path = "vendor/rquickjs-sys" }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true
+
+# No debug info: ~20% faster dev/test rebuilds. Backtraces keep function names but lose line
+# numbers; for a line-level backtrace use `CARGO_PROFILE_DEV_DEBUG=line-tables-only cargo ...`.
+[profile.dev]
+debug = 0
+
+[profile.dev.package."*"]
+debug = false
+
+# Unoptimized QuickJS C frames are large enough on some compilers that deep JS recursion
+# hits the engine stack limit early in debug builds, so the engine is always optimized.
+[profile.dev.package.rquickjs-sys]
+opt-level = 2

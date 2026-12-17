@@ -1,0 +1,37 @@
+name: Release
+
+# One version for everything. Publish by pushing a tag: git tag alx-v0.0.1 && git push origin alx-v0.0.1
+on:
+  push:
+    tags: ['alx-v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    # An older runner, so the binaries also start on older distributions.
+    runs-on: ubuntu-22.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            agent
+            agent-harness
+      - name: The tag, alx and alxa agree on the version
+        run: scripts/check-version.sh "$GITHUB_REF_NAME"
+      - name: Package
+        run: scripts/package.sh "${GITHUB_REF_NAME#alx-v}" out
+      - name: The archive installs on a clean machine
+        run: |
+          ALX_APP_DIR="$RUNNER_TEMP/app" ALX_BIN_DIR="$RUNNER_TEMP/bin" ./install.sh out/alx-*-linux-x86_64.tar.gz
+          "$RUNNER_TEMP/bin/alx" --version
+          "$RUNNER_TEMP/bin/alxa" --version
+      - name: Publish
+        run: gh release create "$GITHUB_REF_NAME" out/* --title "ALX ${GITHUB_REF_NAME#alx-v}" --generate-notes
