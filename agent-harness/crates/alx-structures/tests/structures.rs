@@ -375,10 +375,8 @@ fn the_binary_applies_the_structure_to_acp_sessions() {
         let models = json!({"providers": {"local": {"baseUrl": format!("http://127.0.0.1:{}/v1", model_server()),
             "api": "openai-completions", "apiKey": "test-key", "models": [{"id": "tiny"}]}}});
         std::fs::write(world.agent_dir.join("models.json"), models.to_string()).unwrap();
-        let mut alxa = Lines::start(
-            &world,
-            &["--structure", structure, "--provider", "local", "--model", "tiny", "--mode", "acp"],
-        );
+        let args = ["--structure", structure, "--provider", "local", "--model", "tiny", "--mode", "acp"];
+        let mut alxa = Lines::start(&world, &args);
         let request = |id: u32, method: &str, params: Value| json!({"jsonrpc": "2.0", "id": id, "method": method, "params": params});
         alxa.request(request(1, "initialize", json!({"protocolVersion": 1})));
         let created = alxa.request(request(2, "session/new", json!({"cwd": world.cwd, "mcpServers": []})));
@@ -388,5 +386,13 @@ fn the_binary_applies_the_structure_to_acp_sessions() {
         assert_eq!(answer["result"]["stopReason"], "end_turn", "{structure}: {answer}");
         alxa.end();
         assert_eq!(world.session_files().len(), recorded, "{structure}");
+
+        // A later process loads the session only if it was recorded.
+        let mut alxa = Lines::start(&world, &args);
+        alxa.request(request(1, "initialize", json!({"protocolVersion": 1})));
+        let load = json!({"sessionId": id, "cwd": world.cwd, "mcpServers": []});
+        let loaded = alxa.request(request(2, "session/load", load));
+        assert_eq!(loaded.get("result").is_some(), recorded == 1, "{structure}: {loaded}");
+        alxa.end();
     }
 }
