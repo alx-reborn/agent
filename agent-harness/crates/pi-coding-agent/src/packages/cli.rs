@@ -286,5 +286,7 @@ async fn run_update(
         package_dir: super::package_dir(),
         npm_command,
     };
-    Ok(self_update(request).await)
+    let code = self_update(request).await;
+    // ALX: `--all` did update the packages; the message about alxa itself is only advice.
+    Ok(if target == UpdateTarget::All { 0 } else { code })
 }

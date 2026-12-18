@@ -59,7 +59,8 @@ pub fn self_update_fn() -> SelfUpdateFn {
     // ALX: the app does not replace itself with pi-rust releases; ALX does its own updates.
     Arc::new(|_request: SelfUpdateRequest| {
         async move {
-            let _ = writeln!(std::io::stderr(), "Error: self-update is not available; ALX updates itself separately.");
+            let app = crate::resources::brand::APP_NAME;
+            let _ = writeln!(std::io::stderr(), "Error: {app} does not update itself; run `alx update`.");
             1
         }
         .boxed()

@@ -3,10 +3,11 @@
 
 use std::sync::{Arc, Mutex};
 
+use pi_agent::AgentEvent;
 use pi_ai::{AssistantMessage, ContentBlock, Message, StopReason};
 use serde_json::Value;
 
-use crate::agent_session::{AgentSession, AgentSessionRuntime, PromptOptions, RUN_LIMIT_EXIT_CODE};
+use crate::agent_session::{AgentSession, AgentSessionEvent, AgentSessionRuntime, PromptOptions, RUN_LIMIT_EXIT_CODE};
 use crate::cli::OutputMode;
 use crate::extension_ui::ExtensionMode;
 use crate::extensions::ExtensionBindings;
@@ -74,6 +75,14 @@ pub async fn run_print_mode(
         })),
         ..ExtensionBindings::default()
     };
+    // ALX: overflow recovery takes the failed response out of the conversation; remember it.
+    let failed: Arc<Mutex<Option<String>>> = Arc::default();
+    let last_failure = failed.clone();
+    runtime.session().subscribe(move |event| {
+        if let AgentSessionEvent::Agent(AgentEvent::MessageEnd { message: Message::Assistant(last) }) = event {
+            *last_failure.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) = failure(last);
+        }
+    });
     // Binding runs inside the signal guard below: upstream installs its listeners first, so a
     // signal during `session_start` handlers still disposes the runtime.
     let result = async {
@@ -143,8 +152,18 @@ pub async fn run_print_mode(
             eprintln!("{message}");
             1
         }
-        (Ok(Outcome::Plain), None) if json => 0,
-        (Ok(Outcome::Plain), None) => print_final_response(&runtime.session()),
+        (Ok(Outcome::Plain), None) => {
+            let answered = matches!(runtime.session().messages().last(), Some(Message::Assistant(_)));
+            let dropped = failed.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).take();
+            match dropped.filter(|_| !answered) {
+                Some(message) => {
+                    eprintln!("{message}");
+                    1
+                }
+                None if json => 0,
+                None => print_final_response(&runtime.session()),
+            }
+        }
     };
     runtime.set_rebind_session(None);
     runtime.dispose().await;

@@ -182,12 +182,7 @@ impl InteractiveMode {
     fn handle_export_command(&self, text: &str) {
         let path = path_argument(text, "/export");
         let session = self.session();
-        let result = match path.as_deref() {
-            Some(path) if path.ends_with(".jsonl") => session.export_to_jsonl(Some(std::path::Path::new(path))),
-            Some(path) if crate::export::is_markdown_path(path) => session.export_to_markdown(path),
-            path => session.export_to_html(path),
-        };
-        match result {
+        match session.export_to(path.as_deref()) {
             Ok(file) => self.show_status(&format!("Session exported to: {}", file.display())),
             Err(error) => self.show_error(&format!("Failed to export session: {error}")),
         }

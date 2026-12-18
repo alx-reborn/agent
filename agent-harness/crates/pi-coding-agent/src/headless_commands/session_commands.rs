@@ -1,7 +1,7 @@
 //! `/session`, `/changelog`, `/export`, and `/name` with the output of ACP mode (upstream
 //! pi-acp), for RPC mode and ACP mode alike.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use serde_json::Value;
 
@@ -54,12 +54,21 @@ pub fn changelog_text() -> String {
     text
 }
 
-/// Why `/export` has nothing to write yet; `None` when the session file has messages.
+/// The path `/export <path>` names, resolved against `cwd`; without one, the default name there.
+pub fn export_target(cwd: &Path, path: Option<&String>, session_id: &str) -> PathBuf {
+    match path {
+        Some(path) => cwd.join(crate::config::expand_tilde(path)),
+        None => cwd.join(export_file_name(session_id)),
+    }
+}
+
+/// Why `/export` has nothing to write yet; `None` when the session has messages (ALX: also
+/// without a file).
 pub fn export_blocker(session_file: Option<&Path>, message_count: u64) -> Option<&'static str> {
-    let Some(file) = session_file.filter(|file| message_count > 0 && file.exists()) else {
+    if message_count == 0 || session_file.is_some_and(|file| !file.exists()) {
         return Some("Nothing to export yet (no session messages). Send a prompt first.");
-    };
-    match std::fs::read_to_string(file) {
+    }
+    match std::fs::read_to_string(session_file?) {
         Ok(raw) if raw.trim().is_empty() => Some("Nothing to export yet (empty session file). Send a prompt first."),
         Ok(_) => None,
         Err(_) => Some("Couldn't read session file for export. Try sending a prompt first."),
@@ -84,8 +93,8 @@ pub fn run_session_command(session: &AgentSession, name: &str, args: &str) -> Op
             if let Some(blocker) = export_blocker(file.as_deref(), count) {
                 return Some(blocker.to_string());
             }
-            let path = session.cwd().join(export_file_name(&session.session_id()));
-            match session.export_to_html(Some(&path.display().to_string())) {
+            let path = export_target(session.cwd(), parse_command_args(args).first(), &session.session_id());
+            match session.export_to(Some(&path.display().to_string())) {
                 Ok(path) => format!("Session exported: {}", path.display()),
                 Err(error) => format!("Export failed: {error:#}"),
             }

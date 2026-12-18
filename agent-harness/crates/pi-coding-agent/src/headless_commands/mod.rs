@@ -11,7 +11,7 @@ use std::sync::Arc;
 
 pub use context::{ContextReport, ContextStyle};
 pub use session_commands::{
-    changelog_text, export_blocker, export_file_name, format_session_stats, run_session_command,
+    changelog_text, export_blocker, export_file_name, export_target, format_session_stats, run_session_command,
 };
 
 use crate::agent_session::AgentSession;

@@ -107,10 +107,10 @@ async fn names_labels_and_reports_stats() {
 }
 
 #[tokio::test]
-async fn in_memory_sessions_cannot_export_html() {
+async fn an_empty_in_memory_session_has_nothing_to_export() {
     let h = harness(Options { persist: false, ..Options::default() }).await;
     let error = h.session.export_to_html(None).unwrap_err();
-    assert_eq!(error.to_string(), "Cannot export in-memory session to HTML");
+    assert_eq!(error.to_string(), "Nothing to export yet - start a conversation first");
 }
 
 // pi-rust keeps the last context usage, which native extensions read with every event.

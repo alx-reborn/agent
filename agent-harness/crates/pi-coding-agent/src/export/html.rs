@@ -190,7 +190,20 @@ pub fn export_session_html(
     if !session_file.exists() {
         bail!("Nothing to export yet - start a conversation first");
     }
-    let snapshot = SessionSnapshot::load(session_file)?;
+    export_snapshot_html(SessionSnapshot::load(session_file)?, output_path, options)
+}
+
+/// ALX: [`export_session_html`] for a session that may have no file, such as one in memory.
+pub fn export_snapshot_html(
+    snapshot: SessionSnapshot,
+    output_path: Option<&str>,
+    options: &HtmlExportOptions<'_>,
+) -> anyhow::Result<PathBuf> {
+    // Without a file the default name carries the session id.
+    let session_file = match snapshot.path.as_os_str().is_empty() {
+        true => PathBuf::from(snapshot.session_id()),
+        false => snapshot.path.clone(),
+    };
     let rendered_tools = options
         .tool_renderer
         .map(|renderer| pre_render_custom_tools(&snapshot.entries, renderer))
@@ -201,7 +214,7 @@ pub fn export_session_html(
         rendered_tools,
         ..SessionData::from_snapshot(snapshot)
     };
-    write_html(&data, &options.theme, session_file, output_path)
+    write_html(&data, &options.theme, &session_file, output_path)
 }
 
 /// `pi --export <input> [output]`: export any session file (upstream `exportFromFile`).

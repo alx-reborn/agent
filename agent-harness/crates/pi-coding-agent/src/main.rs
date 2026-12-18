@@ -289,6 +289,10 @@ async fn create_session_manager(args: &Args, place: &SessionPlace<'_>) -> Result
     }
     let dir = place.dir();
     if args.resume {
+        // ALX: the picker reads the terminal; without one it would wait forever.
+        if !std::io::stdin().is_terminal() {
+            return Err(fail("--resume needs a terminal; use --session <path|id> or --continue"));
+        }
         let terminal = dialogs::process_terminal();
         let (settings, cwd, dir) = (place.settings, place.cwd, place.dir_override);
         let pick = dialogs::select_session_on(terminal, settings, cwd, dir, place.agent_dir, place.records);

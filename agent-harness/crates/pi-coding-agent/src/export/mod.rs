@@ -17,7 +17,7 @@ mod tests;
 
 pub use html::{
     APP_NAME, ExportTool, HtmlExportOptions, SessionData, default_html_output_path, export_from_file,
-    export_session_html, generate_html,
+    export_session_html, export_snapshot_html, generate_html,
 };
 pub use jsonl::{TrailingEntries, default_jsonl_output_path, export_session_to_jsonl, serialize_session_branch};
 pub use markdown::{MAX_RESULT_LINES, export_markdown_from_file, generate_markdown, is_markdown_path, write_markdown};

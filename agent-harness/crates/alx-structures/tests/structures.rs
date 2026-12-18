@@ -537,3 +537,93 @@ fn rpc_refuses_to_switch_to_a_missing_session_file() {
     alxa.end();
     assert!(!missing.exists());
 }
+
+/// An OpenAI-compatible model on loopback that refuses every request as too long.
+fn overflow_server() -> u16 {
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = listener.local_addr().unwrap().port();
+    std::thread::spawn(move || {
+        for stream in listener.incoming() {
+            let mut reader = BufReader::new(stream.unwrap());
+            let mut length = 0;
+            loop {
+                let mut header = String::new();
+                reader.read_line(&mut header).unwrap();
+                if let Some(value) = header.to_ascii_lowercase().strip_prefix("content-length:") {
+                    length = value.trim().parse().unwrap();
+                }
+                if header.trim().is_empty() {
+                    break;
+                }
+            }
+            reader.read_exact(&mut vec![0; length]).unwrap();
+            let body = r#"{"error":{"message":"prompt is too long: 213462 tokens > 200000 maximum"}}"#;
+            let head = "HTTP/1.1 400 Bad Request\r\nContent-Type: application/json\r\nConnection: close";
+            write!(reader.get_mut(), "{head}\r\nContent-Length: {}\r\n\r\n{body}", body.len()).unwrap();
+        }
+    });
+    port
+}
+
+#[test]
+fn print_and_json_modes_fail_on_an_overflow_with_nothing_to_compact() {
+    let world = World::new();
+    let models = json!({"providers": {"local": {"baseUrl": format!("http://127.0.0.1:{}/v1", overflow_server()),
+        "api": "openai-completions", "apiKey": "test-key", "models": [{"id": "tiny"}]}}});
+    std::fs::write(world.agent_dir.join("models.json"), models.to_string()).unwrap();
+    for mode in ["text", "json"] {
+        let output = alxa(&world, &["--provider", "local", "--model", "tiny", "--mode", mode, "-p", "hi"]);
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert_eq!(output.status.code(), Some(1), "{mode}: {stderr}");
+        assert!(stderr.contains("prompt is too long"), "{mode}: {stderr}");
+    }
+}
+
+#[tokio::test]
+async fn a_session_in_memory_is_exported_to_html() {
+    let world = World::new();
+    let runtime = world.runtime(world.options("no-session"), SessionManager::in_memory(&world.cwd)).await;
+    let out = world.root.path().join("out.html");
+    let out_path = out.display().to_string();
+    assert!(runtime.session().export_to_html(Some(&out_path)).is_err(), "nothing to export yet");
+    turn(&world, &runtime, "exported question").await;
+    runtime.session().export_to_html(Some(&out_path)).unwrap();
+    assert!(out.exists());
+    runtime.dispose().await;
+}
+
+#[test]
+fn acp_exports_a_session_in_memory_to_the_path_given() {
+    let world = World::new();
+    let mut acp = Acp::start(&world, "no-session");
+    let id = acp.new_session();
+    acp.prompt(&id);
+    let prompt = json!({"sessionId": id, "prompt": [{"type": "text", "text": "/export out.html"}]});
+    let answer = acp.call("session/prompt", prompt);
+    assert_eq!(answer["result"]["stopReason"], "end_turn", "{answer}");
+    acp.lines.end();
+    assert!(world.cwd.join("out.html").exists());
+}
+
+#[test]
+fn resume_without_a_terminal_is_an_error() {
+    let world = World::new();
+    let mut child = command(&world, &["-r", "-p", "hi"])
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let started = std::time::Instant::now();
+    while child.try_wait().unwrap().is_none() {
+        if started.elapsed().as_secs() > 10 {
+            child.kill().unwrap();
+            panic!("alxa -r hangs without a terminal");
+        }
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
+    let output = child.wait_with_output().unwrap();
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert_eq!(output.status.code(), Some(1), "{stderr}");
+    assert!(stderr.contains("needs a terminal"), "{stderr}");
+}

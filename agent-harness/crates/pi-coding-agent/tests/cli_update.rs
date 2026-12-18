@@ -46,14 +46,21 @@ fn text(bytes: &[u8]) -> String {
     String::from_utf8_lossy(bytes).into_owned()
 }
 
-/// ALX does its own updates: `update --self` must not fetch or replace anything.
+/// ALX does its own updates: none of the self-update spellings fetches or replaces anything.
 #[tokio::test(flavor = "multi_thread")]
-async fn update_self_is_not_available() {
+async fn update_says_to_run_alx_update() {
     let root = tempfile::tempdir().unwrap();
     setup(root.path(), "http://127.0.0.1:9/v1");
-    let output = run(pi_binary(), root.path(), &["update", "--self"], &[]).await;
-    assert_eq!(output.status.code(), Some(1));
-    assert!(text(&output.stderr).contains("self-update is not available"), "{}", text(&output.stderr));
+    for args in [&["update"][..], &["update", "self"], &["update", "pi"], &["update", "--self"]] {
+        let output = run(pi_binary(), root.path(), args, &[]).await;
+        assert_eq!(output.status.code(), Some(1), "{args:?}");
+        assert!(text(&output.stderr).contains("run `alx update`"), "{args:?}: {}", text(&output.stderr));
+    }
+    let all = run(pi_binary(), root.path(), &["update", "--all"], &[]).await;
+    assert_eq!(all.status.code(), Some(0), "{}", text(&all.stderr));
+    let help = run(pi_binary(), root.path(), &["update", "--help"], &[]).await;
+    let help = text(&help.stdout);
+    assert!(help.contains("alx update") && !help.contains("Update pi"), "{help}");
 }
 
 #[tokio::test(flavor = "multi_thread")]

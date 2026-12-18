@@ -13,7 +13,7 @@ use crate::compaction::{
     BranchSummaryOptions, CompactionDetails, ContextUsage, collect_entries_for_branch_summary, context_usage,
     generate_branch_summary,
 };
-use crate::export::{ExportTheme, ExportTool, HtmlExportOptions, export_session_html};
+use crate::export::{ExportTheme, ExportTool, HtmlExportOptions, export_session_html, export_snapshot_html};
 use crate::session::usage::SessionStats;
 use crate::session::{Entry, EntryData};
 
@@ -404,7 +404,14 @@ impl AgentSession {
         output_path: Option<&str>,
         theme_name: Option<&str>,
     ) -> anyhow::Result<PathBuf> {
-        let Some(file) = self.session_file() else { anyhow::bail!("Cannot export in-memory session to HTML") };
+        let file = self.session_file();
+        // ALX: a session in memory is exported from memory.
+        let snapshot = file.is_none().then(|| crate::export::SessionSnapshot::from_manager(&self.session_manager()));
+        if let Some(snapshot) = &snapshot
+            && !snapshot.entries.iter().any(|entry| entry.get("type").and_then(Value::as_str) == Some("message"))
+        {
+            anyhow::bail!("Nothing to export yet - start a conversation first");
+        }
         let name = [theme_name.map(str::to_string), self.settings().theme()]
             .into_iter()
             .flatten()
@@ -417,7 +424,20 @@ impl AgentSession {
             tools: Some(self.export_tools()),
             tool_renderer: Some(&renderer),
         };
-        export_session_html(&file, output_path, &options)
+        match (file, snapshot) {
+            (Some(file), _) => export_session_html(&file, output_path, &options),
+            (None, Some(snapshot)) => export_snapshot_html(snapshot, output_path, &options),
+            (None, None) => anyhow::bail!("Nothing to export yet - start a conversation first"),
+        }
+    }
+
+    /// ALX: `/export [path]`: `.jsonl` and Markdown paths give those formats, anything else HTML.
+    pub fn export_to(&self, path: Option<&str>) -> anyhow::Result<PathBuf> {
+        match path {
+            Some(path) if path.ends_with(".jsonl") => self.export_to_jsonl(Some(Path::new(path))),
+            Some(path) if crate::export::is_markdown_path(path) => self.export_to_markdown(path),
+            path => self.export_to_html(path),
+        }
     }
 
     /// Write the current branch as Markdown (pi-rust extension); returns the written path.

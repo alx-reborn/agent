@@ -14,7 +14,7 @@ use super::errors::{AcpResult, internal_failure};
 use super::session::{AcpSession, TurnEnd};
 use super::translate::{prompt_to_pi_message, prompt_to_session_title};
 use crate::headless_commands::{
-    HEADLESS_COMMANDS, changelog_text, export_blocker, export_file_name, format_session_stats,
+    HEADLESS_COMMANDS, changelog_text, export_blocker, export_target, format_session_stats,
 };
 
 fn end_turn() -> AcpResult<PromptResponse> {
@@ -116,7 +116,7 @@ impl AcpAgent {
                 self.say(session, changelog_text());
                 end_turn()
             }
-            "export" => self.export_command(session).await,
+            "export" => self.export_command(session, args.first()).await,
             "autocompact" => {
                 let mode = if first.is_empty() { "toggle".to_string() } else { first };
                 let enabled = match mode.as_str() {
@@ -187,7 +187,7 @@ impl AcpAgent {
     }
 
     /// `/export`: write the session as HTML into its cwd and link it.
-    async fn export_command(&self, session: &AcpSession) -> AcpResult<PromptResponse> {
+    async fn export_command(&self, session: &AcpSession, path: Option<&String>) -> AcpResult<PromptResponse> {
         let backend = session.backend.as_ref();
         let state = backend.get_state().await.map_err(|error| internal_failure(&error))?;
         let file = state["sessionFile"].as_str().map(Path::new);
@@ -196,8 +196,9 @@ impl AcpAgent {
             self.say(session, blocker);
             return end_turn();
         }
-        let name = export_file_name(&session.session_id);
-        let path = match backend.export_html(&session.cwd.join(&name)).await {
+        let target = export_target(&session.cwd, path, &session.session_id);
+        let name = target.file_name().unwrap_or_default().to_string_lossy().into_owned();
+        let path = match backend.export_html(&target).await {
             Ok(path) => path.display().to_string(),
             Err(error) => {
                 self.say(session, format!("Export failed: {error:#}"));

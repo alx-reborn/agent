@@ -386,7 +386,7 @@ impl PiBackend for RuntimeBackend {
     }
 
     async fn export_html(&self, output_path: &Path) -> anyhow::Result<PathBuf> {
-        self.session.export_to_html(Some(&output_path.display().to_string()))
+        self.session.export_to(Some(&output_path.display().to_string()))
     }
 
     async fn get_messages(&self) -> anyhow::Result<Value> {
