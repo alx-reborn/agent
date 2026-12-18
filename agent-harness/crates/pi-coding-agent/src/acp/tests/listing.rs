@@ -353,7 +353,7 @@ fn delete_removes_stored_or_discovered_sessions_idempotently() {
     agent.store.upsert("missing-file-session", "/tmp/x", "/tmp/x/0000_non_existent.jsonl");
     for id in ["stored-session", "pi-discovered-session", "non-existent-session", "missing-file-session"] {
         let request = serde_json::from_value(json!({"sessionId": id})).unwrap();
-        assert_eq!(serde_json::to_value(agent.delete_session(request)).unwrap(), json!({}));
+        assert_eq!(serde_json::to_value(agent.delete_session(request).unwrap()).unwrap(), json!({}));
         assert!(agent.store.get(id).is_none());
     }
     assert!(!stored.exists() && !discovered.exists());

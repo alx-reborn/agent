@@ -70,6 +70,11 @@ pub trait PiBackend: Send + Sync {
 /// servers the ACP client supplied for it.
 #[async_trait]
 pub trait BackendFactory: Send + Sync {
+    /// ALX: false when the sessions it creates are not recorded in files.
+    fn records(&self) -> bool {
+        true
+    }
+
     async fn create(
         &self,
         cwd: &Path,

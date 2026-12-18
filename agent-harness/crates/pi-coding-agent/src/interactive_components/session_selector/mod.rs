@@ -55,6 +55,8 @@ pub struct SessionSelectorOptions {
     pub rename_session: Option<RenameSessionFn>,
     /// Shows the rename hint; defaults to whether renaming is enabled.
     pub show_rename_hint: Option<bool>,
+    /// ALX: the session files may not be changed, so none is deleted.
+    pub read_only: bool,
 }
 
 /// What the session list asked for; handled once the list returns from `handle_input`.
@@ -99,6 +101,7 @@ pub struct SessionSelector {
     progress: Rc<RefCell<Vec<ProgressUpdate>>>,
     request_render: RequestRender,
     rename_session: Option<RenameSessionFn>,
+    read_only: bool,
     mode: Mode,
     rename_input: Rc<RefCell<Input>>,
     rename_submitted: Rc<RefCell<Option<String>>>,
@@ -179,6 +182,7 @@ impl SessionSelector {
                 progress: Rc::default(),
                 request_render,
                 rename_session: options.rename_session,
+                read_only: options.read_only,
                 mode: Mode::List,
                 rename_input: component(rename_input),
                 rename_submitted,

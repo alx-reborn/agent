@@ -218,6 +218,10 @@ impl RpcServer {
                 ok(id, "export_html", Some(json!({"path": path.display().to_string()})))
             }
             RpcCommand::SwitchSession { session_path } => {
+                // ALX: a missing file would start a new session there and report success.
+                if !Path::new(&session_path).is_file() {
+                    anyhow::bail!("Session file not found: {session_path}");
+                }
                 let result = self.runtime.switch_session(Path::new(&session_path), None).await?;
                 ok(id, "switch_session", Some(json!({"cancelled": result.cancelled})))
             }

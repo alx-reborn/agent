@@ -279,6 +279,7 @@ fn rename_options(show_rename_hint: bool, renames: Option<&Calls<(PathBuf, Strin
             }) as RenameSessionFn
         }),
         show_rename_hint: Some(show_rename_hint),
+        read_only: false,
     }
 }
 

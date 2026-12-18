@@ -15,7 +15,7 @@ use super::selector::SelectorSpec;
 use super::status::dialog_blocked_status;
 use crate::agent_session::{NavigateTreeOptions, TrustPromptFn};
 use crate::interactive_components::session_selector::{
-    SessionSelectorOptions, all_sessions_loader, project_sessions_loader,
+    RenameSessionFn, SessionSelectorOptions, all_sessions_loader, project_sessions_loader,
 };
 use crate::interactive_components::tree_selector::{
     ALREADY_AT_TARGET_STATUS, BRANCH_SUMMARY_PROMPT_TITLE, BranchSummaryChoice, BranchSummaryFlow, BranchSummaryStep,
@@ -183,14 +183,17 @@ impl InteractiveMode {
                 manager.uses_default_session_dir(&self.agent_dir),
             )
         };
+        let records = session.has_persistence();
+        // ALX: a session started in memory may have no folder of its own: then the default one.
+        let dir = (!dir.as_os_str().is_empty()).then_some(dir);
         let agent_dir = self.agent_dir.clone();
         let (weak, render, exit, rename) = (self.weak.clone(), self.weak.clone(), self.weak.clone(), self.weak.clone());
         self.selector.show(Box::new(move |done| {
             let (select, cancel) = (weak.clone(), weak);
             let (done_select, done_cancel) = (done.clone(), done);
-            let custom = (!default_dir).then(|| dir.clone());
+            let custom = dir.clone().filter(|_| !default_dir);
             let selector = SessionSelector::new(
-                project_sessions_loader(cwd, Some(dir), agent_dir.clone()),
+                project_sessions_loader(cwd, dir, agent_dir.clone()),
                 all_sessions_loader(custom, agent_dir),
                 move |path| {
                     done_select();
@@ -215,11 +218,14 @@ impl InteractiveMode {
                     }
                 },
                 SessionSelectorOptions {
-                    rename_session: Some(Box::new(move |path, name| {
-                        let mode = rename.upgrade().ok_or_else(|| anyhow::anyhow!("Interactive mode closed"))?;
-                        mode.session().rename_session_at(&path, &name)
-                    })),
-                    show_rename_hint: Some(true),
+                    rename_session: records.then(|| -> RenameSessionFn {
+                        Box::new(move |path, name| {
+                            let mode = rename.upgrade().ok_or_else(|| anyhow::anyhow!("Interactive mode closed"))?;
+                            mode.session().rename_session_at(&path, &name)
+                        })
+                    }),
+                    show_rename_hint: Some(records),
+                    read_only: !records,
                 },
                 current.as_deref(),
             );
@@ -233,7 +239,8 @@ impl InteractiveMode {
         let runtime = self.runtime.clone();
         self.spawn(move |mode| async move {
             let fallback = runtime.cwd();
-            let missing = SessionManager::open_with(&path, None, None)
+            // ALX: only the header is wanted; reading it changes nothing.
+            let missing = SessionManager::read(&path, None, None)
                 .ok()
                 .and_then(|manager| missing_session_cwd(&manager, &fallback));
             let cwd_override = match missing {

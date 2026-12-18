@@ -396,3 +396,144 @@ fn the_binary_applies_the_structure_to_acp_sessions() {
         alxa.end();
     }
 }
+
+/// A running `alxa --mode acp` of a structure, against the loopback model.
+struct Acp {
+    lines: Lines,
+    next: u32,
+    cwd: PathBuf,
+}
+
+impl Acp {
+    fn start(world: &World, structure: &str) -> Self {
+        let models = json!({"providers": {"local": {"baseUrl": format!("http://127.0.0.1:{}/v1", model_server()),
+            "api": "openai-completions", "apiKey": "test-key", "models": [{"id": "tiny"}]}}});
+        std::fs::write(world.agent_dir.join("models.json"), models.to_string()).unwrap();
+        let args = ["--structure", structure, "--provider", "local", "--model", "tiny", "--mode", "acp"];
+        let mut acp = Self { lines: Lines::start(world, &args), next: 0, cwd: world.cwd.clone() };
+        acp.call("initialize", json!({"protocolVersion": 1}));
+        acp
+    }
+
+    fn call(&mut self, method: &str, params: Value) -> Value {
+        self.next += 1;
+        self.lines.request(json!({"jsonrpc": "2.0", "id": self.next, "method": method, "params": params}))
+    }
+
+    fn new_session(&mut self) -> String {
+        let created = self.call("session/new", json!({"cwd": self.cwd, "mcpServers": []}));
+        created["result"]["sessionId"].as_str().expect("a session").to_string()
+    }
+
+    fn prompt(&mut self, id: &str) {
+        let answer = self.call("session/prompt", json!({"sessionId": id, "prompt": [{"type": "text", "text": "hi"}]}));
+        assert_eq!(answer["result"]["stopReason"], "end_turn", "{answer}");
+    }
+
+    fn load(&mut self, id: &str) -> Value {
+        self.call("session/load", json!({"sessionId": id, "cwd": self.cwd, "mcpServers": []}))
+    }
+}
+
+#[tokio::test]
+async fn no_session_renames_no_saved_session() {
+    let world = World::new();
+    let saved = world.saved_session().await;
+    let original = std::fs::read_to_string(&saved).unwrap();
+    let runtime = world.runtime(world.options("no-session"), SessionManager::in_memory(&world.cwd)).await;
+    assert!(runtime.session().rename_session_at(&saved, "renamed").is_err());
+    assert_eq!(std::fs::read_to_string(&saved).unwrap(), original);
+    runtime.dispose().await;
+}
+
+#[tokio::test]
+async fn no_session_deletes_no_session_over_acp() {
+    let world = World::new();
+    let mut acp = Acp::start(&world, "default");
+    let id = acp.new_session();
+    acp.prompt(&id);
+    acp.lines.end();
+    let before = world.session_files();
+    assert_eq!(before.len(), 1);
+
+    let mut acp = Acp::start(&world, "no-session");
+    let answer = acp.call("session/delete", json!({"sessionId": id}));
+    assert!(answer.get("error").is_some(), "{answer}");
+    acp.lines.end();
+    assert_eq!(world.session_files(), before);
+}
+
+#[test]
+fn a_live_acp_session_without_persistence_can_be_loaded() {
+    let world = World::new();
+    let mut acp = Acp::start(&world, "no-session");
+    let id = acp.new_session();
+    acp.prompt(&id);
+    let loaded = acp.load(&id);
+    assert!(loaded.get("result").is_some(), "{loaded}");
+    acp.prompt(&id);
+    acp.lines.end();
+}
+
+/// More sessions than ACP keeps open: without persistence an evicted one would be lost.
+#[test]
+fn idle_acp_sessions_without_persistence_are_not_evicted() {
+    let world = World::new();
+    let mut acp = Acp::start(&world, "no-session");
+    let first = acp.new_session();
+    acp.prompt(&first);
+    for _ in 0..8
+    /* MAX_OPEN_SESSIONS */
+    {
+        acp.new_session();
+    }
+    acp.prompt(&first);
+    acp.lines.end();
+}
+
+#[tokio::test]
+async fn no_session_does_not_recreate_a_missing_session_file_over_acp() {
+    let world = World::new();
+    let mut acp = Acp::start(&world, "default");
+    let id = acp.new_session();
+    acp.prompt(&id);
+    acp.lines.end();
+    let file = world.session_files().into_keys().next().unwrap();
+    std::fs::remove_file(&file).unwrap();
+
+    let mut acp = Acp::start(&world, "no-session");
+    let loaded = acp.load(&id);
+    assert!(loaded.get("error").is_some(), "{loaded}");
+    acp.lines.end();
+    assert!(!file.exists());
+}
+
+#[tokio::test]
+async fn no_session_writes_no_header_into_an_empty_session_file() {
+    let world = World::new();
+    let empty = world.root.path().join("empty.jsonl");
+    std::fs::write(&empty, "").unwrap();
+    let runtime = world.runtime(world.options("no-session"), SessionManager::in_memory(&world.cwd)).await;
+    runtime.switch_session(&empty, None).await.unwrap();
+    assert_eq!(std::fs::read_to_string(&empty).unwrap(), "", "resume");
+    runtime.import_from_jsonl(&empty, None).await.unwrap();
+    assert_eq!(std::fs::read_to_string(&empty).unwrap(), "", "import");
+    runtime.dispose().await;
+
+    let args = ["--structure", "no-session", "--provider", "local", "--model", "tiny", "--session"];
+    let output = alxa(&world, &[&args[..], &[empty.to_str().unwrap(), "-p"]].concat());
+    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+    assert_eq!(std::fs::read_to_string(&empty).unwrap(), "", "startup");
+}
+
+#[test]
+fn rpc_refuses_to_switch_to_a_missing_session_file() {
+    let world = World::new();
+    let missing = world.root.path().join("missing.jsonl");
+    let args = ["--provider", "local", "--model", "tiny", "--mode", "rpc"];
+    let mut alxa = Lines::start(&world, &args);
+    let answer = alxa.request(json!({"id": "1", "type": "switch_session", "sessionPath": missing}));
+    assert_eq!(answer["success"], false, "{answer}");
+    alxa.end();
+    assert!(!missing.exists());
+}

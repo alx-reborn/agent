@@ -182,6 +182,21 @@ impl SessionManager {
 
     /// Open with an explicit session directory (for `/new` and forks) and cwd override.
     pub fn open_with(path: &Path, session_dir: Option<&Path>, cwd_override: Option<&Path>) -> anyhow::Result<Self> {
+        Self::open_as(path, session_dir, cwd_override, true)
+    }
+
+    /// ALX: [`Self::open_with`] for a session without persistence: the file is only read, so a
+    /// missing, empty or old-format one is left as it is.
+    pub fn read(path: &Path, session_dir: Option<&Path>, cwd_override: Option<&Path>) -> anyhow::Result<Self> {
+        Self::open_as(path, session_dir, cwd_override, false)
+    }
+
+    fn open_as(
+        path: &Path,
+        session_dir: Option<&Path>,
+        cwd_override: Option<&Path>,
+        persist: bool,
+    ) -> anyhow::Result<Self> {
         let resolved = resolve_path(path);
         let mut preloaded = None;
         let mut header = None;
@@ -205,7 +220,7 @@ impl SessionManager {
             Some(dir) => resolve_path(dir),
             None => resolved.parent().map(Path::to_path_buf).unwrap_or_default(),
         };
-        Self::construct(&cwd, dir, Some(&resolved), true, NewSessionOptions::default(), preloaded)
+        Self::construct(&cwd, dir, Some(&resolved), persist, NewSessionOptions::default(), preloaded)
     }
 
     /// The most recent session in `dir` (for this cwd when `dir` is a shared flat directory),
@@ -401,12 +416,14 @@ impl SessionManager {
 
     /// ALX: the same session held in memory from now on; its file, if any, is left as it is.
     pub fn into_in_memory(mut self) -> Self {
-        if self.persist {
-            self.persist = false;
-            self.session_file = None;
-            self.session_dir = PathBuf::new();
-        }
+        self.persist = false;
+        self.session_file = None;
         self
+    }
+
+    /// ALX: an in-memory session still belongs to a session folder, which `/resume` lists.
+    pub(crate) fn set_session_dir(&mut self, dir: PathBuf) {
+        self.session_dir = dir;
     }
 
     pub fn cwd(&self) -> &Path {

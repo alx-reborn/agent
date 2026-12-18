@@ -338,6 +338,9 @@ impl AgentSession {
         if self.session_file().as_deref() == Some(path) {
             return self.set_session_name(name);
         }
+        if !self.has_persistence() {
+            anyhow::bail!("This structure records no sessions, so it renames none");
+        }
         crate::session::SessionManager::open_with(path, None, None)?.append_session_info(name)?;
         Ok(())
     }

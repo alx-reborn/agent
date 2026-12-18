@@ -100,11 +100,16 @@ impl AcpAgent {
         let mcp_servers = ClientMcpServers::from_request(&params.mcp_servers, params.meta.as_ref())?;
         let session_id = params.session_id.0.to_string();
         let cwd = params.cwd.display().to_string();
-        self.close(&session_id).await;
+        // ALX: without persistence the open session is the only copy, so it is loaded as it is.
+        let live = self.session(&session_id).filter(|_| !self.factory_records());
+        if live.is_none() {
+            self.close(&session_id).await;
+        }
         self.set_last_cwd(&cwd);
-        let Some((_, file)) = self.find_stored_session(&session_id) else {
+        let file = self.find_stored_session(&session_id).map(|(_, file)| file);
+        if live.is_none() && file.is_none() {
             return Err(invalid_params(format!("Unknown sessionId: {session_id}")));
-        };
+        }
         let session = self.restore_session_with(&session_id, Some(&cwd), &mcp_servers).await?;
         let configuration = match session_configuration(session.backend.as_ref(), None, None).await {
             Ok(configuration) => configuration,
@@ -113,7 +118,9 @@ impl AcpAgent {
                 return Err(internal_failure(&error));
             }
         };
-        self.store.upsert(&session_id, &cwd, &file);
+        if let Some(file) = file {
+            self.store.upsert(&session_id, &cwd, &file);
+        }
         let data = match session.backend.get_messages().await {
             Ok(data) => data,
             Err(error) => {

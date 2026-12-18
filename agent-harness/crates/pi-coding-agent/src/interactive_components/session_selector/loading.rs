@@ -198,6 +198,11 @@ impl SessionSelector {
 
     /// Deletes on a blocking thread (`trash`, else unlink), then reloads the sessions.
     pub(super) fn delete_session(&mut self, path: PathBuf) {
+        if self.read_only {
+            let message = StatusMessage::error("Not deleted: this structure records no sessions");
+            self.header.borrow_mut().set_status_message(Some(message), Some(3000));
+            return;
+        }
         let this = self.this.clone();
         tokio::task::spawn_local(async move {
             let target = path.clone();

@@ -447,7 +447,8 @@ impl RuntimeBackendFactory {
     ) -> anyhow::Result<AgentSessionRuntime> {
         let override_dir = self.session_dir.as_deref();
         let manager = match session_file {
-            Some(file) => SessionManager::open_with(file, override_dir, None)?,
+            Some(file) if self.records() => SessionManager::open_with(file, override_dir, None)?,
+            Some(file) => SessionManager::read(file, override_dir, None)?,
             None => {
                 let dir = override_dir.map(Path::to_path_buf).unwrap_or_else(|| session_dir(&self.app.agent_dir, cwd));
                 SessionManager::create_with(cwd, Some(&dir), NewSessionOptions::default())?
@@ -461,6 +462,10 @@ impl RuntimeBackendFactory {
 
 #[async_trait]
 impl BackendFactory for RuntimeBackendFactory {
+    fn records(&self) -> bool {
+        self.app.structure.pieces().persistence.is_some()
+    }
+
     async fn create(
         &self,
         cwd: &Path,

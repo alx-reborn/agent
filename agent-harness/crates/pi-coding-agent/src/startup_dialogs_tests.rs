@@ -97,13 +97,13 @@ async fn session_picker_selects_or_cancels() {
 
         let terminal = VirtualTerminal::shared(100, 30);
         feed(&terminal, &["\r"]);
-        let pick = select_session_on(terminal.clone(), &manager, &cwd, None, &agent_dir).await;
+        let pick = select_session_on(terminal.clone(), &manager, &cwd, None, &agent_dir, true).await;
         assert_eq!(pick, SessionPick::Selected(file));
         assert!(terminal.borrow().writes().contains("picked session"));
 
         let terminal = VirtualTerminal::shared(100, 30);
         feed(&terminal, &["\x1b"]);
-        assert_eq!(select_session_on(terminal, &manager, &cwd, None, &agent_dir).await, SessionPick::Cancelled);
+        assert_eq!(select_session_on(terminal, &manager, &cwd, None, &agent_dir, true).await, SessionPick::Cancelled);
     })
     .await;
 }

@@ -135,6 +135,10 @@ impl AcpAgent {
         lock(&self.sessions).insert(session.session_id.clone(), session);
     }
 
+    pub(super) fn factory_records(&self) -> bool {
+        self.factory.records()
+    }
+
     pub(super) fn set_last_cwd(&self, cwd: &str) {
         *lock(&self.last_session_cwd) = Some(cwd.to_string());
     }
@@ -149,7 +153,11 @@ impl AcpAgent {
 
     /// Close idle sessions the client used least recently while more than [`MAX_OPEN_SESSIONS`]
     /// are open. Sessions with a prompt, a run, or `keep` stay open.
+    /// ALX: without persistence a closed session is lost, so none is closed.
     pub(super) async fn close_idle_sessions(&self, keep: &str) {
+        if !self.factory.records() {
+            return;
+        }
         let closed: Vec<Arc<AcpSession>> = {
             let mut sessions = lock(&self.sessions);
             let excess = sessions.len().saturating_sub(MAX_OPEN_SESSIONS);
@@ -232,10 +240,11 @@ impl AcpAgent {
         self.terminal_output.store(client_shows_terminal_output(client_meta), Ordering::SeqCst);
         let supports_meta = client_supports_terminal_auth(client_meta);
         let prompt = PromptCapabilities::new().image(true).audio(false).embedded_context(self.options.embedded_context);
-        let sessions = SessionCapabilities::new()
-            .list(SessionListCapabilities::new())
-            .delete(SessionDeleteCapabilities::new())
-            .close(SessionCloseCapabilities::new());
+        let mut sessions =
+            SessionCapabilities::new().list(SessionListCapabilities::new()).close(SessionCloseCapabilities::new());
+        if self.factory.records() {
+            sessions = sessions.delete(SessionDeleteCapabilities::new());
+        }
         let capabilities = AgentCapabilities::new()
             .load_session(true)
             .mcp_capabilities(McpCapabilities::new().http(true).sse(false))
@@ -393,7 +402,11 @@ impl AcpAgent {
             return Err(invalid_params(format!("Unknown sessionId: {session_id}")));
         };
         let cwd = cwd.map(String::from).unwrap_or(stored_cwd);
-        start_missing_session_file(Path::new(&file), session_id, &cwd);
+        if self.factory.records() {
+            start_missing_session_file(Path::new(&file), session_id, &cwd);
+        } else if !Path::new(&file).exists() {
+            return Err(invalid_params(format!("Unknown sessionId: {session_id}")));
+        }
         let backend = self.factory.create(Path::new(&cwd), Some(Path::new(&file)), mcp_servers).await?;
         let session = self.register(session_id, &cwd, backend, false);
         self.close_idle_sessions(session_id).await;
@@ -432,19 +445,22 @@ impl AcpAgent {
     }
 
     /// Delete the session file and its map entry; unknown sessions succeed too.
-    pub fn delete_session(&self, params: DeleteSessionRequest) -> DeleteSessionResponse {
+    pub fn delete_session(&self, params: DeleteSessionRequest) -> AcpResult<DeleteSessionResponse> {
+        if !self.factory.records() {
+            return Err(invalid_params("This structure records no sessions, so it deletes none"));
+        }
         let id = params.session_id.0.to_string();
         let stored = self.store.get(&id);
         let found = find_pi_session(&self.options.sessions_root, &id);
         if stored.is_none() && found.is_none() {
-            return DeleteSessionResponse::new();
+            return Ok(DeleteSessionResponse::new());
         }
         let file = stored.map(|stored| PathBuf::from(stored.session_file)).or(found.map(|found| found.session_file));
         if let Some(file) = file {
             let _ = std::fs::remove_file(file);
         }
         self.store.delete(&id);
-        DeleteSessionResponse::new()
+        Ok(DeleteSessionResponse::new())
     }
 
     /// Legacy `session/set_mode`: change the tool approval policy.

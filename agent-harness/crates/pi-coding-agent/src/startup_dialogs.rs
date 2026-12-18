@@ -15,7 +15,7 @@ use crate::interactive_components::first_time_setup::{
     FIRST_TIME_SETUP_QUESTION, FirstTimeSetupComponent, apply_first_time_setup_result,
 };
 use crate::interactive_components::session_selector::{
-    SessionSelectorOptions, all_sessions_loader, project_sessions_loader,
+    RenameSessionFn, SessionSelectorOptions, all_sessions_loader, project_sessions_loader,
 };
 use crate::session::{SessionManager, session_dir};
 use crate::settings::SettingsManager;
@@ -103,12 +103,14 @@ pub enum SessionPick {
 
 /// The `--resume` session picker (upstream `selectSession`): the current folder's sessions,
 /// with search, all-projects scope, and delete. `dir_override` is the session directory setting.
+/// ALX: without `records`, sessions are neither renamed nor deleted.
 pub async fn select_session_on(
     terminal: TerminalRef,
     settings: &SettingsManager,
     cwd: &Path,
     dir_override: Option<&Path>,
     agent_dir: &Path,
+    records: bool,
 ) -> SessionPick {
     crate::keybindings::KeybindingsManager::create(agent_dir).install();
     let tui = startup_tui(terminal, settings);
@@ -124,11 +126,14 @@ pub async fn select_session_on(
         move || *exit.borrow_mut() = Some(SessionPick::Exit),
         move || render.request_render(false),
         SessionSelectorOptions {
-            rename_session: Some(Box::new(|path, name| {
-                SessionManager::open_with(&path, None, None)?.append_session_info(&name)?;
-                Ok(())
-            })),
+            rename_session: records.then(|| -> RenameSessionFn {
+                Box::new(|path, name| {
+                    SessionManager::open_with(&path, None, None)?.append_session_info(&name)?;
+                    Ok(())
+                })
+            }),
             show_rename_hint: Some(false),
+            read_only: !records,
         },
         None,
     );

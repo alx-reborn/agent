@@ -42,6 +42,7 @@ pub struct Options {
     pub run_limits: pi_coding_agent::agent_session::RunLimits,
     /// The core OAuth flows by provider id in place of pi's.
     pub oauth: Option<pi_ai::auth::OAuthLookup>,
+    pub structure: pi_coding_agent::agent_session::Structure,
 }
 
 impl Default for Options {
@@ -55,6 +56,7 @@ impl Default for Options {
             chunk_delay: Duration::ZERO,
             run_limits: Default::default(),
             oauth: None,
+            structure: Default::default(),
         }
     }
 }
@@ -99,6 +101,7 @@ pub async fn start(options: Options) -> Ui {
         credential_env: Some(crate::offline_guard::credential_free_env()),
         run_limits: options.run_limits,
         oauth: options.oauth.clone(),
+        structure: options.structure,
         resources: ResourceOptions {
             context_files_ceiling: Some(root.path().to_path_buf()),
             ..ResourceOptions::default()

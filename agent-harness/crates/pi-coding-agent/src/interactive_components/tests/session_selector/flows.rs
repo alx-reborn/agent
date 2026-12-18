@@ -194,6 +194,7 @@ fn rename_escape_and_failure() {
     let options = SessionSelectorOptions {
         rename_session: Some(Box::new(|_: PathBuf, _: String| Err(anyhow::anyhow!("nope")))),
         show_rename_hint: None,
+        read_only: false,
     };
     let harness =
         Harness::new_shared(120, 40, |tui| mount(tui, ready(vec![make_session("a")]), ready(vec![]), options));
@@ -250,6 +251,7 @@ fn file_harness(root: &Path, rename: bool) -> Selector {
         rename_session: rename
             .then(|| Box::new(|path: PathBuf, name: String| rename_session(&path, &name)) as RenameSessionFn),
         show_rename_hint: None,
+        read_only: false,
     };
     Harness::new_shared(120, 40, |tui| mount(tui, current, all, options))
 }

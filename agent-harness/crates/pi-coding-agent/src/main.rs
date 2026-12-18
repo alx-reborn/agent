@@ -34,7 +34,8 @@ use pi_coding_agent::rpc::{RpcModeOptions, run_rpc_mode};
 use pi_coding_agent::session::branching::missing_session_cwd;
 use pi_coding_agent::session::ids::assert_valid_session_id;
 use pi_coding_agent::session::{
-    NewSessionOptions, ResolvedSession, SessionManager, listing::resolve_session_arg, session_dir,
+    NewSessionOptions, ResolvedSession, SessionManager, find_most_recent_session, listing::resolve_session_arg,
+    session_dir,
 };
 use pi_coding_agent::settings::{SettingsManager, SettingsOptions};
 use pi_coding_agent::startup::{
@@ -231,6 +232,12 @@ impl SessionPlace<'_> {
         self.dir_override.map(Path::to_path_buf).unwrap_or_else(|| session_dir(self.agent_dir, self.cwd))
     }
 
+    /// ALX: without persistence the file is only read.
+    fn open(&self, path: &Path, cwd_override: Option<&Path>) -> Result<SessionManager, Exit> {
+        let open = if self.records { SessionManager::open_with } else { SessionManager::read };
+        open(path, self.dir_override, cwd_override).map_err(fail)
+    }
+
     fn fork(&self, source: &Path, id: Option<String>) -> Result<SessionManager, Exit> {
         // ALX: forking writes a file before there is a session to ask.
         if !self.records {
@@ -263,9 +270,7 @@ async fn create_session_manager(args: &Args, place: &SessionPlace<'_>) -> Result
     }
     if let Some(session) = &args.session {
         return match resolve_session_arg(session, place.cwd, place.dir_override, place.agent_dir) {
-            ResolvedSession::Path(path) | ResolvedSession::Local(path) => {
-                SessionManager::open_with(&path, place.dir_override, None).map_err(fail)
-            }
+            ResolvedSession::Path(path) | ResolvedSession::Local(path) => place.open(&path, None),
             ResolvedSession::Global { path, cwd } => {
                 say(&format!("Session found in different project: {cwd}"));
                 let answer = if place.interactive {
@@ -285,9 +290,10 @@ async fn create_session_manager(args: &Args, place: &SessionPlace<'_>) -> Result
     let dir = place.dir();
     if args.resume {
         let terminal = dialogs::process_terminal();
-        let pick = dialogs::select_session_on(terminal, place.settings, place.cwd, place.dir_override, place.agent_dir);
+        let (settings, cwd, dir) = (place.settings, place.cwd, place.dir_override);
+        let pick = dialogs::select_session_on(terminal, settings, cwd, dir, place.agent_dir, place.records);
         return match tokio::task::LocalSet::new().run_until(pick).await {
-            SessionPick::Selected(path) => SessionManager::open_with(&path, place.dir_override, None).map_err(fail),
+            SessionPick::Selected(path) => place.open(&path, None),
             SessionPick::Exit => Err(Exit(0)),
             SessionPick::Cancelled => {
                 say("\x1b[2mNo session selected\x1b[22m");
@@ -296,11 +302,18 @@ async fn create_session_manager(args: &Args, place: &SessionPlace<'_>) -> Result
         };
     }
     if args.continue_session {
+        // ALX: `continue_recent` may migrate the file it opens.
+        if !place.records
+            && let Some(path) =
+                find_most_recent_session(&dir, (dir != session_dir(place.agent_dir, place.cwd)).then_some(place.cwd))
+        {
+            return place.open(&path, None);
+        }
         return SessionManager::continue_recent(place.cwd, &dir, place.agent_dir).map_err(fail);
     }
     if let Some(id) = &id {
         if let Some(path) = SessionManager::find_by_id(place.cwd, id, place.dir_override, place.agent_dir) {
-            return SessionManager::open_with(&path, place.dir_override, None).map_err(fail);
+            return place.open(&path, None);
         }
         eprintln!("Warning: No project session found with id '{id}'; creating a new session with that id.");
     }
@@ -319,7 +332,7 @@ async fn check_session_cwd(session: SessionManager, place: &SessionPlace<'_>) ->
         return Err(Exit(0));
     }
     let file = missing.session_file.unwrap_or_default();
-    SessionManager::open_with(&file, place.dir_override, Some(&missing.fallback_cwd)).map_err(fail)
+    place.open(&file, Some(&missing.fallback_cwd))
 }
 
 fn report(diagnostics: &[RuntimeDiagnostic]) {

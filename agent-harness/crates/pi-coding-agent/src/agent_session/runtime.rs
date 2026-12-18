@@ -307,8 +307,14 @@ impl AgentSessionRuntime {
         if self.before_replace(event).await {
             return Ok(SwitchResult { cancelled: true });
         }
-        let previous = self.session().session_file();
-        let session_manager = SessionManager::open_with(path, None, cwd_override)?;
+        let current = self.session();
+        let previous = current.session_file();
+        // ALX: without persistence the file is only read.
+        let session_manager = if current.has_persistence() {
+            SessionManager::open_with(path, None, cwd_override)?
+        } else {
+            SessionManager::read(path, None, cwd_override)?
+        };
         assert_cwd_exists(&session_manager, &self.cwd())?;
         let bindings = trust_prompt.as_ref().and_then(|_| self.session().extension_bindings());
         let trust_ui = bindings.map(|bindings| (bindings.ui, bindings.mode));
@@ -349,7 +355,10 @@ impl AgentSessionRuntime {
         };
         let options = NewSessionOptions { id: None, parent_session };
         let cwd = self.cwd();
-        let session_manager = SessionManager::create_with(&cwd, persisted.then_some(dir.as_path()), options)?;
+        let mut session_manager = SessionManager::create_with(&cwd, persisted.then_some(dir.as_path()), options)?;
+        if !persisted {
+            session_manager.set_session_dir(dir);
+        }
         self.replace_with(session_manager, SessionStartReason::New, previous, setup, None, None).await?;
         Ok(SwitchResult::default())
     }
@@ -444,7 +453,11 @@ impl AgentSessionRuntime {
         let session_manager = if current.has_persistence() {
             import_session_file(&resolved, &dir, cwd_override)?
         } else {
-            SessionManager::open_with(&resolved, None, cwd_override)?
+            SessionManager::read(
+                &resolved,
+                Some(&dir).filter(|dir| !dir.as_os_str().is_empty()).map(|d| &**d),
+                cwd_override,
+            )?
         };
         assert_cwd_exists(&session_manager, &self.cwd())?;
         self.replace(session_manager, SessionStartReason::Resume, previous).await?;

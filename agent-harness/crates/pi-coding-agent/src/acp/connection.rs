@@ -129,7 +129,7 @@ pub async fn dispatch(agent: &AcpAgent, method: &str, params: Value) -> Reply {
         "session/new" => handled(agent.new_session(parse::<NewSessionRequest>(params)?).await),
         "session/load" => handled(agent.load_session(parse::<LoadSessionRequest>(params)?).await),
         "session/list" => plain(to_value(agent.list_sessions(parse::<ListSessionsRequest>(params)?))),
-        "session/delete" => plain(to_value(agent.delete_session(parse::<DeleteSessionRequest>(params)?))),
+        "session/delete" => plain(to_value(agent.delete_session(parse::<DeleteSessionRequest>(params)?)?)),
         "session/close" => plain(to_value(agent.close_session(parse::<CloseSessionRequest>(params)?).await)),
         "session/prompt" => plain(to_value(agent.prompt(parse::<PromptRequest>(params)?).await?)),
         "session/set_mode" => plain(to_value(agent.set_session_mode(parse::<SetSessionModeRequest>(params)?).await?)),
