@@ -2,6 +2,7 @@
 //! system prompt, queues, persistence, auto retry, compaction, tree navigation, and bash
 //! execution. Every mode (print, JSON, RPC, interactive) drives a session through this API.
 
+mod access_socket;
 mod antigravity;
 pub mod auth;
 pub mod bash;
@@ -54,6 +55,7 @@ use pi_ai::{AssistantMessage, Message, Model, ThinkingLevel};
 use tokio::sync::watch;
 use tokio_util::sync::CancellationToken;
 
+pub use self::access_socket::{Environment, LocalEnvironment, Permissions};
 pub use self::bash::BashResult;
 pub(crate) use self::builtins::factory_definition;
 pub use self::builtins::{BUILTIN_EXTENSIONS, McpSessionOptions, NotifyFn, NotifyLevel};
@@ -200,11 +202,6 @@ pub struct AgentSession {
 }
 
 impl AgentSession {
-    /// ALX: what this session is made of now.
-    pub fn pieces(&self) -> Pieces {
-        lock(&self.pieces).clone()
-    }
-
     /// The low-level agent. Its transcript mirrors the session projection.
     pub fn agent(&self) -> &Agent {
         &self.agent

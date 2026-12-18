@@ -1,5 +1,6 @@
 //! Agent session integration tests over the faux provider.
 
+mod access_socket;
 mod bash;
 mod cache;
 mod catalog;

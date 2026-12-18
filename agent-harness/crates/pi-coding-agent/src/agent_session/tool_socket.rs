@@ -16,6 +16,7 @@ use pi_ai::{AssistantMessage, ContentBlock, Message, StopReason, ToolResultMessa
 use super::tools::{ActiveSelection, builtin_tools, default_tool_names};
 use super::{AgentSession, lock};
 use crate::messages::{CustomMessage, CustomRole};
+use crate::tools::ToolsOptions;
 
 /// `custom_type` of the messages checks send back.
 pub const CHECK_MESSAGE_TYPE: &str = "check";
@@ -35,8 +36,11 @@ pub struct DefaultToolbox;
 
 impl Toolbox for DefaultToolbox {
     fn tools(&self, session: &AgentSession) -> Vec<SharedTool> {
-        let options = lock(&session.tools).tool_options.clone();
-        builtin_tools(session.cwd(), session.settings(), options.as_ref(), session.weak.clone())
+        let Some(environment) = session.environment() else { return Vec::new() };
+        let custom = lock(&session.tools).tool_options.clone();
+        let mut options = custom.unwrap_or_else(|| ToolsOptions::from_settings(session.settings()));
+        environment.configure(&mut options);
+        builtin_tools(session.cwd(), session.settings(), Some(&options), session.weak.clone())
     }
 }
 
@@ -109,6 +113,11 @@ impl AgentSession {
     /// Replace the built-in tools of this session, or remove them with `None`.
     pub fn set_toolbox(&self, toolbox: Option<Arc<dyn Toolbox>>) {
         lock(&self.pieces).toolbox = toolbox;
+        self.rebuild_builtin_tools();
+    }
+
+    /// Ask the toolbox again and keep the active tools.
+    pub(crate) fn rebuild_builtin_tools(&self) {
         let builtins = self.builtin_tools();
         {
             let mut names = lock(&self.tools).registry.active_names();

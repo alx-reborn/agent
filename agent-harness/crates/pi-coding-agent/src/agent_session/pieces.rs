@@ -5,8 +5,8 @@
 use std::sync::Arc;
 
 use super::{
-    ChatHistory, Check, DefaultPrompt, DefaultToolbox, ExtensionToolHooks, Memory, Persistence, Prompt, SessionFiles,
-    ToolHooks, Toolbox,
+    ChatHistory, Check, DefaultPrompt, DefaultToolbox, Environment, ExtensionToolHooks, LocalEnvironment, Memory,
+    Permissions, Persistence, Prompt, SessionFiles, ToolHooks, Toolbox,
 };
 
 #[derive(Clone)]
@@ -23,6 +23,10 @@ pub struct Pieces {
     pub memory: Option<Arc<dyn Memory>>,
     /// Where the session is recorded; `None` keeps it in memory. Read when a session is created.
     pub persistence: Option<Arc<dyn Persistence>>,
+    /// What may deny a tool call; `None`, the default, allows everything.
+    pub permissions: Option<Arc<dyn Permissions>>,
+    /// Where the built-in tools and `!` commands run; `None` runs nothing.
+    pub environment: Option<Arc<dyn Environment>>,
 }
 
 impl Default for Pieces {
@@ -34,6 +38,8 @@ impl Default for Pieces {
             prompt: Some(Arc::new(DefaultPrompt)),
             memory: Some(Arc::new(ChatHistory)),
             persistence: Some(Arc::new(SessionFiles)),
+            permissions: None,
+            environment: Some(Arc::new(LocalEnvironment)),
         }
     }
 }

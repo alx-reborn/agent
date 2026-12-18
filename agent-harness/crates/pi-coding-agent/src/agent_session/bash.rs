@@ -316,7 +316,10 @@ impl AgentSession {
             on_chunk(delta);
             self.emit(&AgentSessionEvent::BashExecutionUpdate { id: id.map(String::from), delta: delta.to_string() });
         };
-        let result = execute_bash_command(&resolved, &cwd, shell.as_deref(), &cancel, &mut forward).await;
+        let result = match self.environment() {
+            Some(environment) => environment.run(&resolved, &cwd, shell.as_deref(), &cancel, &mut forward).await,
+            None => Err(anyhow::anyhow!("This session has no execution environment")),
+        };
         lock(&self.state).bash.retain(|(running, _)| *running != key);
         let result = result?;
         self.record_bash_result(command, &result, exclude_from_context);
