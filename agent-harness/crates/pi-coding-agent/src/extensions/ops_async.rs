@@ -5,6 +5,7 @@ use std::sync::Arc;
 
 use futures::StreamExt;
 use pi_agent::{AgentToolResult, ExecuteToolOptions, ToolUpdateCallback};
+use pi_ai::model_operations::{classifier_error_result, image_error_result};
 use pi_ai::{AssistantMessageEventStream, Model};
 use pi_js::{HostValue, JsError};
 use pi_mcp::McpCallError;
@@ -136,6 +137,16 @@ async fn model_op(runner: &Arc<ExtensionRunner>, name: &str, args: Args) -> Resu
         options.cancel = runner.token(options_json["signal"].as_u64());
         let stream = (session.stream_fn())(&model, &context, options);
         return Ok(pump(runner, stream, args.u64(4)).await);
+    }
+    // ALX: these two do not pass the session's stream function, which enforces its model range.
+    if matches!(name, "classify" | "generateImages") {
+        let model = model(args.json(1))?;
+        if let Some(refusal) = session.model_refusal(&model) {
+            return Ok(match name {
+                "classify" => json!(classifier_error_result(&model, refusal, false)),
+                _ => json!(image_error_result(&model, refusal, false)),
+            });
+        }
     }
     runtime_op(runner, session.model_runtime().clone(), name, args).await
 }

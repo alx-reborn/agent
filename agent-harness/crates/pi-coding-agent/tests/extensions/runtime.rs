@@ -458,3 +458,36 @@ async fn a_session_start_switch_runs_after_the_handlers_and_reports_the_cwd_chan
         ]
     );
 }
+
+/// ALX: the session's model range holds for `ctx.modelRegistry.classify` and `generateImages`.
+#[tokio::test(flavor = "multi_thread")]
+async fn extension_classifiers_and_image_models_stay_in_the_model_range() {
+    let source = r#"export default function (pi) {
+        pi.registerCommand("ask", { handler: async (_, ctx) => {
+            const registry = ctx.modelRegistry;
+            const c = await registry.classify({ ...registry.findOfType("classifier", "typesafe", "jev-latest") },
+                { state: { text: "x" }, questions: { q: { type: "bool", instructions: "x",
+                    criteria: { true: "a", false: "b" } } } });
+            const i = await registry.generateImages(
+                registry.findOfType("image", "openrouter", "google/gemini-2.5-flash-image"),
+                { input: [{ type: "text", text: "x" }] });
+            ctx.ui.notify(`${c.errorMessage} | ${i.errorMessage}`);
+        } });
+    }"#;
+    let r = runtime(source, Vec::new(), ExtensionMode::Rpc).await;
+    r.runtime.session().set_model_range(Some(Arc::new(OnlyTiny)));
+    r.runtime.session().prompt("/ask", Vec::new()).await.unwrap();
+    assert_eq!(
+        r.ui.calls(),
+        ["notify(info): Model typesafe/jev-latest is outside this session's model range \
+          | Model openrouter/google/gemini-2.5-flash-image is outside this session's model range"]
+    );
+}
+
+struct OnlyTiny;
+
+impl pi_coding_agent::agent_session::ModelRange for OnlyTiny {
+    fn allows(&self, model: &pi_ai::Model) -> bool {
+        model.id == "tiny"
+    }
+}
