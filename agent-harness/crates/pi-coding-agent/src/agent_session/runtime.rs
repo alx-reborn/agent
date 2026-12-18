@@ -440,7 +440,11 @@ impl AgentSessionRuntime {
         if self.before_replace(event).await {
             return Ok(SwitchResult { cancelled: true });
         }
-        let session_manager = import_session_file(&resolved, &dir, cwd_override)?;
+        // ALX: without persistence nothing is copied; the new session reads the file into memory.
+        let session_manager = match current.pieces().persistence {
+            Some(_) => import_session_file(&resolved, &dir, cwd_override)?,
+            None => SessionManager::open_with(&resolved, None, cwd_override)?,
+        };
         assert_cwd_exists(&session_manager, &self.cwd())?;
         self.replace(session_manager, SessionStartReason::Resume, previous).await?;
         Ok(SwitchResult::default())

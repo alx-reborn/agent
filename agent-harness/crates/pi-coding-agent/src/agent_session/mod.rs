@@ -26,6 +26,7 @@ mod login_flows;
 mod model;
 pub mod model_runtime;
 pub(crate) mod output_file;
+mod persistence_socket;
 mod pieces;
 mod prompt;
 mod routing;
@@ -68,6 +69,7 @@ pub use self::file_checkpoints::{
 pub use self::llama_api::LlamaProgressFn;
 pub use self::model::ModelCycleResult;
 pub use self::model_runtime::{ModelRuntime, ModelRuntimeOptions};
+pub use self::persistence_socket::{Persistence, SessionFiles};
 pub use self::pieces::Pieces;
 pub use self::prompt::{BranchPrompt, PromptDisposition, PromptOptions, StreamingBehavior};
 pub use self::run_limits::{RUN_LIMIT_EXIT_CODE, RunLimitKind, RunLimitStop, RunLimits};
@@ -198,6 +200,11 @@ pub struct AgentSession {
 }
 
 impl AgentSession {
+    /// ALX: what this session is made of now.
+    pub fn pieces(&self) -> Pieces {
+        lock(&self.pieces).clone()
+    }
+
     /// The low-level agent. Its transcript mirrors the session projection.
     pub fn agent(&self) -> &Agent {
         &self.agent

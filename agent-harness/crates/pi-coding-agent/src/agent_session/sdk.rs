@@ -190,7 +190,12 @@ fn choose_thinking_level(
 
 /// Create a session over `options.session_manager`. A new session records its model and
 /// thinking level first so a resume restores them.
-pub async fn create_agent_session(options: CreateAgentSessionOptions) -> anyhow::Result<CreateAgentSessionResult> {
+pub async fn create_agent_session(mut options: CreateAgentSessionOptions) -> anyhow::Result<CreateAgentSessionResult> {
+    // ALX: before anything is recorded.
+    options.session_manager = match &options.pieces.persistence {
+        Some(persistence) => persistence.open(options.session_manager)?,
+        None => options.session_manager.into_in_memory(),
+    };
     let services = options.services.clone();
     let settings = services.settings.clone();
     let existing = options.session_manager.build_session_context();

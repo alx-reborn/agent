@@ -399,6 +399,16 @@ impl SessionManager {
         self.persist
     }
 
+    /// ALX: the same session held in memory from now on; its file, if any, is left as it is.
+    pub fn into_in_memory(mut self) -> Self {
+        if self.persist {
+            self.persist = false;
+            self.session_file = None;
+            self.session_dir = PathBuf::new();
+        }
+        self
+    }
+
     pub fn cwd(&self) -> &Path {
         &self.cwd
     }

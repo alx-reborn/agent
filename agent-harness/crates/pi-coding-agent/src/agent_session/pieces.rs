@@ -5,7 +5,8 @@
 use std::sync::Arc;
 
 use super::{
-    ChatHistory, Check, DefaultPrompt, DefaultToolbox, ExtensionToolHooks, Memory, Prompt, ToolHooks, Toolbox,
+    ChatHistory, Check, DefaultPrompt, DefaultToolbox, ExtensionToolHooks, Memory, Persistence, Prompt, SessionFiles,
+    ToolHooks, Toolbox,
 };
 
 #[derive(Clone)]
@@ -20,6 +21,8 @@ pub struct Pieces {
     pub prompt: Option<Arc<dyn Prompt>>,
     /// What the model is given of the conversation; `None` gives it the current run only.
     pub memory: Option<Arc<dyn Memory>>,
+    /// Where the session is recorded; `None` keeps it in memory. Read when a session is created.
+    pub persistence: Option<Arc<dyn Persistence>>,
 }
 
 impl Default for Pieces {
@@ -30,6 +33,7 @@ impl Default for Pieces {
             checks: Vec::new(),
             prompt: Some(Arc::new(DefaultPrompt)),
             memory: Some(Arc::new(ChatHistory)),
+            persistence: Some(Arc::new(SessionFiles)),
         }
     }
 }
