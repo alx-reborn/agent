@@ -109,34 +109,3 @@ async fn drafts_reach_later_handlers_and_invalid_drafts_fail_for_each_handler() 
     assert_eq!(notes.len(), 1, "valid drafts are appended once: {notes:?}");
     assert!(!h.entries().iter().any(|entry| entry["type"] == "context_edit"), "invalid drafts are dropped");
 }
-
-/// ALX: without compaction, a compaction draft is dropped and the other drafts are kept.
-#[tokio::test(flavor = "multi_thread")]
-async fn compaction_drafts_need_compaction() {
-    let body = format!(
-        r#"export default function (pi) {{
-{PROBE_TOOL}
-	pi.on("turn_end", (event) => {{
-		const note = {{ type: "custom", customType: "kept", data: 1 }};
-		return {{ entries: [...event.entries, note, {{ type: "compaction", summary: "from extension" }}] }};
-	}});
-}}
-"#
-    );
-    for with_compaction in [true, false] {
-        let h = harness(Setup {
-            files: vec![("drafter.ts", body.clone())],
-            load: vec!["drafter.ts"],
-            responses: responses(),
-            ..Setup::default()
-        })
-        .await;
-        if !with_compaction {
-            h.session.set_compactor(None);
-        }
-        h.session.prompt("go", Vec::new()).await.unwrap();
-        let entries = h.entries();
-        assert!(entries.iter().any(|entry| entry["customType"] == "kept"));
-        assert_eq!(entries.iter().any(|entry| entry["type"] == "compaction"), with_compaction);
-    }
-}

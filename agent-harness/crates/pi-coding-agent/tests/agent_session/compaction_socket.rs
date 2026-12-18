@@ -272,3 +272,37 @@ async fn a_queued_message_is_treated_after_an_overflow_as_the_default_treats_it(
     assert_eq!(default, (true, false), "the default");
     assert_eq!(overflow_with_a_queued_message(false).await, default);
 }
+
+/// ALX: without compaction, a compaction draft is dropped and the other drafts are kept.
+#[tokio::test(flavor = "multi_thread")]
+async fn compaction_drafts_need_compaction() {
+    use crate::extensions::harness::{Setup, harness};
+
+    let body = r#"export default function (pi) {
+	pi.registerTool({
+		name: "probe", label: "Probe", description: "Echo", parameters: { type: "object", properties: {} },
+		async execute() { return { content: [{ type: "text", text: "echo" }], details: {} }; },
+	});
+	pi.on("turn_end", (event) => {
+		const note = { type: "custom", customType: "kept", data: 1 };
+		return { entries: [...event.entries, note, { type: "compaction", summary: "from extension" }] };
+	});
+}
+"#;
+    for with_compaction in [true, false] {
+        let h = harness(Setup {
+            files: vec![("drafter.ts", body.to_string())],
+            load: vec!["drafter.ts"],
+            responses: vec![FauxResponse::tool_call("c1", "probe", json!({})), FauxResponse::text("done")],
+            ..Setup::default()
+        })
+        .await;
+        if !with_compaction {
+            h.session.set_compactor(None);
+        }
+        h.session.prompt("go", Vec::new()).await.unwrap();
+        let entries = h.entries();
+        assert!(entries.iter().any(|entry| entry["customType"] == "kept"));
+        assert_eq!(entries.iter().any(|entry| entry["type"] == "compaction"), with_compaction);
+    }
+}

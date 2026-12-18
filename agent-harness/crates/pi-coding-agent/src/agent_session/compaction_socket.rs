@@ -2,6 +2,7 @@
 //! compact; [`DefaultCompactor`] is pi-rust's compaction, unchanged, and a session can be given
 //! another one or none. With none, nothing is compacted and a context overflow ends the run.
 
+use std::borrow::Cow;
 use std::sync::Arc;
 
 use async_trait::async_trait;
@@ -153,10 +154,11 @@ impl AgentSession {
 
     /// Extensions can append compaction entries at turn boundaries; without compaction they are
     /// dropped and the other entries kept.
-    pub(crate) fn allowed_boundary_drafts(&self, drafts: &[serde_json::Value]) -> Vec<serde_json::Value> {
-        let allowed = self.compactor().is_some();
-        let keep = |draft: &&serde_json::Value| allowed || draft["type"] != "compaction";
-        drafts.iter().filter(keep).cloned().collect()
+    pub(crate) fn allowed_boundary_drafts<'a>(&self, drafts: &'a [serde_json::Value]) -> Cow<'a, [serde_json::Value]> {
+        if self.compactor().is_some() {
+            return Cow::Borrowed(drafts);
+        }
+        Cow::Owned(drafts.iter().filter(|draft| draft["type"] != "compaction").cloned().collect())
     }
 
     fn emit_compaction_error(&self, reason: CompactionReason, message: String) {

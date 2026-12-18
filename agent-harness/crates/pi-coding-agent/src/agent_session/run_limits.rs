@@ -151,10 +151,11 @@ impl AgentSession {
             progress.turns
         };
         let Message::Assistant(message) = message else { return };
-        let Some(kind) = self.exhausted_limit(turns) else { return };
+        // In this order: the meter may read the whole session.
         if !self.run_would_continue(message) {
             return;
         }
+        let Some(kind) = self.exhausted_limit(turns) else { return };
         self.record_limit_stop(kind, turns);
         self.request_abort();
     }

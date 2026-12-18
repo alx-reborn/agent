@@ -240,3 +240,29 @@ async fn codemode_classifiers_and_image_models_stay_in_the_range() {
         assert!(text.contains(&format!("Model {model} is outside this session's model range")), "{text}");
     }
 }
+
+/// Counts how often the meter is asked after a response.
+struct Asked(Arc<std::sync::atomic::AtomicUsize>);
+
+impl UsageMeter for Asked {
+    fn cost(&self, _: &AgentSession) -> f64 {
+        0.0
+    }
+
+    fn exhausted(&self, _: &AgentSession, _: RunLimits, turns: u32) -> Option<RunLimitKind> {
+        if turns > 0 {
+            self.0.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        }
+        None
+    }
+}
+
+/// The meter may read the whole session, so a run that ends anyway does not ask it.
+#[tokio::test]
+async fn the_meter_is_not_asked_after_the_final_response() {
+    let h = harness(Options { responses: vec![FauxResponse::text("done")], ..Options::default() }).await;
+    let asked = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    h.session.set_usage_meter(Some(Arc::new(Asked(asked.clone()))));
+    h.session.prompt("go", Vec::new()).await.unwrap();
+    assert_eq!(asked.load(std::sync::atomic::Ordering::SeqCst), 0);
+}

@@ -91,8 +91,8 @@ fn after_tool_call_hook(weak: Weak<AgentSession>) -> AfterToolCallFn {
             let mut content = hooked.as_ref().and_then(|hooked| hooked.content.clone());
             let notes = session.check_after_tool(&call).await;
             // New content drops the structured content unless it is given again.
-            let structured = content.is_none().then(|| call.result.structured_content.clone()).flatten();
             let noted = !notes.is_empty();
+            let structured = (noted && content.is_none()).then(|| call.result.structured_content.clone()).flatten();
             if noted {
                 content.get_or_insert_with(|| call.result.content.clone()).extend(notes);
             }
