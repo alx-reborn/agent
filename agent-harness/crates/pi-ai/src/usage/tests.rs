@@ -151,7 +151,7 @@ async fn failures_and_missing_logins_return_an_error_state() {
     let missing = usage.get("openai-codex", false).await;
     assert_eq!(missing.error.as_deref(), Some("Not logged in. Run /login openai-codex."));
     let unknown: ProviderUsage = usage.get("mistral", false).await;
-    assert_eq!(unknown.error.as_deref(), Some("pi has no usage report for mistral"));
+    assert_eq!(unknown.error.as_deref(), Some("alxa has no usage report for mistral"));
     assert_eq!(usage.logged_in().await, ["anthropic", "cursor"]);
 }
 

@@ -40,7 +40,7 @@ pub(crate) async fn connect(agent: &AgentLaunch, cwd: &Path) -> Result<Connected
     let params = json!({"protocolVersion": 1,
         "clientCapabilities": {"fs": {"readTextFile": true, "writeTextFile": true}, "terminal": true,
             "auth": {"terminal": true}},
-        "clientInfo": {"name": "pi-rust", "title": "alxa", "version": env!("CARGO_PKG_VERSION")}});
+        "clientInfo": {"name": "alxa", "title": "alxa", "version": env!("CARGO_PKG_VERSION")}});
     let initialize = match connection.request("initialize", params, INITIALIZE_TIMEOUT).await {
         Ok(initialize) => initialize,
         Err(error) => {

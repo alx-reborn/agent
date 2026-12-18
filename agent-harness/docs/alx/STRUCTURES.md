@@ -35,7 +35,8 @@ refused with an error: it cannot be chosen, and no request is sent to it.
 3. In `crates/alx-structures/tests/structures.rs` add the name to the list test and a test that
    observes what the structure changes, also after `/new` and `/resume`.
 
-`pieces` is called once for every session, so a piece built in it is not shared between sessions.
+`pieces` is called once for every session, so a piece built in it is not shared between sessions;
+only the checkpointer goes on to a clone or fork of its session.
 A piece of your own implements the socket's trait; it can live in the structure's file.
 
 ## Pieces

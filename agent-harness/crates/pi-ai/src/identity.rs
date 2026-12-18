@@ -80,7 +80,7 @@ pub fn pi_attribution() -> ClientAttribution {
     ClientAttribution { name: "pi".into(), url: "https://pi.dev".into(), categories: Some(vec!["cli-agent".into()]) }
 }
 
-/// pi-rust's own attribution, for the coding agent's `providerIdentity` setting `"pi-rust"`.
+/// pi-rust's own attribution.
 pub fn pi_rust_attribution() -> ClientAttribution {
     ClientAttribution {
         name: "pi-rust".into(),

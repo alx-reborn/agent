@@ -109,7 +109,7 @@ pub(crate) fn fresh(messages: &[Message], system: Option<&str>, capabilities: &P
     };
     let mut sections = Vec::new();
     if let Some(system) = system.filter(|system| !system.trim().is_empty()) {
-        sections.push(format!("# Pi session instructions\n\n{system}"));
+        sections.push(format!("# alxa session instructions\n\n{system}"));
     }
     if let Some(history) = history(earlier) {
         sections.push(format!(
@@ -162,7 +162,7 @@ mod tests {
         let messages = vec![Message::user("first"), Message::Assistant(assistant), Message::user("second")];
         let blocks = fresh(&messages, Some("Be brief"), &CAPS);
         let text = blocks[0]["resource"]["text"].as_str().unwrap();
-        assert!(text.starts_with("# Pi session instructions\n\nBe brief\n\n---\n\n# Prior conversation"), "{text}");
+        assert!(text.starts_with("# alxa session instructions\n\nBe brief\n\n---\n\n# Prior conversation"), "{text}");
         assert!(text.contains("## User\n\n```\nfirst\n```") && text.contains("Earlier answer"));
         assert_eq!(blocks[1], json!({"type": "text", "text": "\n\nsecond"}));
     }

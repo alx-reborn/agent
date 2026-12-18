@@ -82,7 +82,7 @@ async fn updates_a_release_install_after_checking_the_checksum() {
     let dir = tempfile::tempdir().unwrap();
     let executable = installed(dir.path());
     let outcome = run_self_update(&options(&server, &executable, "0.2.0")).await.unwrap();
-    assert_eq!(outcome.message(), "Updated pi from 0.2.0 to 0.3.0");
+    assert_eq!(outcome.message(), "Updated alxa from 0.2.0 to 0.3.0");
     let SelfUpdateOutcome::Updated { notes, .. } = &outcome else { panic!("{outcome:?}") };
     assert_eq!(notes.as_deref(), Some("## Notes"));
     assert_eq!(std::fs::read(&executable).unwrap(), b"new binary");
@@ -102,7 +102,7 @@ async fn up_to_date_installs_are_left_alone_unless_forced() {
     let dir = tempfile::tempdir().unwrap();
     let executable = installed(dir.path());
     let outcome = run_self_update(&options(&server, &executable, "0.3.0")).await.unwrap();
-    assert_eq!(outcome.message(), "pi is already up to date (v0.3.0)");
+    assert_eq!(outcome.message(), "alxa is already up to date (v0.3.0)");
     assert_eq!(std::fs::read(&executable).unwrap(), b"old binary");
     let forced = SelfUpdateOptions { force: true, ..options(&server, &executable, "0.3.0") };
     run_self_update(&forced).await.unwrap();
@@ -133,7 +133,7 @@ async fn cargo_installs_and_unknown_targets_are_refused() {
     cargo.cargo_home = None;
     cargo.home = dir.path().to_path_buf();
     let error = run_self_update(&cargo).await.unwrap_err();
-    assert_eq!(error.to_string(), format!("pi was installed with cargo. Update it with: {CARGO_UPDATE_COMMAND}"));
+    assert_eq!(error.to_string(), format!("alxa was installed with cargo. Update it with: {CARGO_UPDATE_COMMAND}"));
     let other = installed(dir.path());
     let unknown = SelfUpdateOptions { target: None, ..options(&server, &other, "0.2.0") };
     assert!(matches!(run_self_update(&unknown).await, Err(UpdateError::Unsupported(_))));
@@ -157,7 +157,10 @@ async fn homebrew_installs_are_refused() {
         assert_eq!(detect_install_method(&link, None, dir.path()), InstallMethod::Homebrew);
     }
     let error = run_self_update(&options(&server, &executable, "0.2.0")).await.unwrap_err();
-    assert_eq!(error.to_string(), format!("pi was installed with Homebrew. Update it with: {HOMEBREW_UPDATE_COMMAND}"));
+    assert_eq!(
+        error.to_string(),
+        format!("alxa was installed with Homebrew. Update it with: {HOMEBREW_UPDATE_COMMAND}")
+    );
     assert_eq!(std::fs::read(&executable).unwrap(), b"old binary");
     assert!(server.requests().is_empty());
 }

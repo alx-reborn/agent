@@ -322,7 +322,7 @@ impl UsageService {
 
     async fn fetch(&self, provider: &str) -> ProviderUsage {
         let Some(kind) = self.kind_of(provider) else {
-            let message = format!("pi has no usage report for {provider}");
+            let message = format!("alxa has no usage report for {provider}");
             return ProviderUsage::failed(provider, UsageError::new(UsageErrorKind::Unsupported, message));
         };
         let login = || UsageError::new(UsageErrorKind::Login, format!("Not logged in. Run /login {provider}."));

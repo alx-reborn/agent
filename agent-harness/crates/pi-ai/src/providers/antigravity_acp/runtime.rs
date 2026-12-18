@@ -72,7 +72,7 @@ pub(crate) async fn connect(cwd: &std::path::Path) -> Result<(Arc<Connection>, O
     };
     let params = json!({"protocolVersion": 1,
         "clientCapabilities": {"fs": {"readTextFile": false, "writeTextFile": false}, "terminal": false},
-        "clientInfo": {"name": "pi-rust", "title": "alxa", "version": env!("CARGO_PKG_VERSION")}});
+        "clientInfo": {"name": "alxa", "title": "alxa", "version": env!("CARGO_PKG_VERSION")}});
     let initialize = connection.request("initialize", params, INITIALIZE_TIMEOUT).await.map_err(rpc)?;
     if initialize["protocolVersion"] != 1 {
         return Err(format!("Antigravity ACP speaks protocol {}; alxa needs 1", initialize["protocolVersion"]));

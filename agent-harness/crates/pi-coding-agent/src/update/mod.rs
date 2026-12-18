@@ -50,7 +50,7 @@ pub async fn plan_self_update(
 ) -> Result<SelfUpdatePlan, UpdateError> {
     let release = source.latest_release(cancel).await.map_err(|error| match error {
         UpdateError::Cancelled => UpdateError::Cancelled,
-        other => UpdateError::Network(format!("Could not determine latest pi version: {other}")),
+        other => UpdateError::Network(format!("Could not determine latest alxa version: {other}")),
     })?;
     let should_run = force || is_newer_package_version(release.version(), current_version);
     Ok(SelfUpdatePlan { current_version: current_version.into(), release, should_run })
@@ -96,8 +96,8 @@ impl SelfUpdateOutcome {
     /// The line `pi update` prints.
     pub fn message(&self) -> String {
         match self {
-            Self::UpToDate { version } => format!("pi is already up to date (v{version})"),
-            Self::Updated { from, to, .. } => format!("Updated pi from {from} to {to}"),
+            Self::UpToDate { version } => format!("alxa is already up to date (v{version})"),
+            Self::Updated { from, to, .. } => format!("Updated alxa from {from} to {to}"),
         }
     }
 }
@@ -108,18 +108,18 @@ pub async fn run_self_update(options: &SelfUpdateOptions) -> Result<SelfUpdateOu
     match method {
         InstallMethod::Cargo => {
             return Err(UpdateError::Unsupported(format!(
-                "pi was installed with cargo. Update it with: {CARGO_UPDATE_COMMAND}"
+                "alxa was installed with cargo. Update it with: {CARGO_UPDATE_COMMAND}"
             )));
         }
         InstallMethod::Homebrew => {
             return Err(UpdateError::Unsupported(format!(
-                "pi was installed with Homebrew. Update it with: {HOMEBREW_UPDATE_COMMAND}"
+                "alxa was installed with Homebrew. Update it with: {HOMEBREW_UPDATE_COMMAND}"
             )));
         }
         InstallMethod::Release => {}
     }
     let Some(target) = options.target.as_deref() else {
-        return Err(UpdateError::Unsupported("No pi release archive is published for this platform.".into()));
+        return Err(UpdateError::Unsupported("No alxa release archive is published for this platform.".into()));
     };
     let plan = plan_self_update(&options.source, &options.current_version, options.force, &options.cancel).await?;
     if !plan.should_run {

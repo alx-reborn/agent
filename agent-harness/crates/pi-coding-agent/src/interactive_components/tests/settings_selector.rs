@@ -375,9 +375,7 @@ fn persisting_callbacks_write_settings_and_config_reads_them() {
     assert!(settings.hide_thinking_block());
     assert_eq!(settings.editor_padding_x(), 1);
     // ALX: the program has one identity, so there is nothing to choose.
-    list.borrow_mut().select_item("provider-identity");
-    selector.handle_input(keys::ENTER);
-    assert_eq!(settings.provider_identity(), crate::settings::schema::ProviderIdentity::PiRust);
+    assert!(!ids(&selector).iter().any(|id| id == "provider-identity"));
     let invalid = SettingsManager::in_memory(json!({"sessionShareDestination": "dropbox", "sessionShareViewer": "x"}));
     assert_eq!(invalid.session_share_destination(), crate::settings::schema::SessionShareDestination::Auto);
     assert_eq!(invalid.session_share_viewer(), crate::settings::schema::SessionShareViewer::PiDev);

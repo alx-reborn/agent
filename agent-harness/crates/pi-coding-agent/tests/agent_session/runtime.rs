@@ -235,8 +235,12 @@ async fn undo_follows_clone_and_fork_but_not_new() {
         assert_eq!(report.deleted.len(), 1);
         assert!(!h.cwd.join("made.txt").exists());
 
+        h.provider.push(FauxResponse::tool_call("w2", "write", json!({"path": "again.txt", "content": "y"})));
+        h.provider.push(FauxResponse::text("made again"));
+        runtime.session().prompt("make another", Vec::new()).await.unwrap();
+        assert_eq!(runtime.session().undoable_prompts(), 1);
         runtime.new_session(None, None).await.unwrap();
-        assert_eq!(runtime.session().undoable_prompts(), 0);
+        assert_eq!(runtime.session().undoable_prompts(), 0, "new, persist {persist}");
         runtime.dispose().await;
     }
 }

@@ -169,7 +169,7 @@ fn resolve_parked(runtime: &mut Runtime, messages: &[Message]) -> bool {
     let complete = runtime.parked.iter().all(|call| result(&call.id).is_some());
     for call in runtime.parked.drain(..) {
         let reply = if complete { result(&call.id) } else { None };
-        let _ = call.reply.send(reply.unwrap_or_else(|| error_result("pi did not return this tool result")));
+        let _ = call.reply.send(reply.unwrap_or_else(|| error_result("alxa did not return this tool result")));
     }
     complete
 }
@@ -332,7 +332,7 @@ fn handle(out: &mut MessageBuilder, runtime: &mut Runtime, connection: &Connecti
                 None => connection.respond(id, json!({"outcome": {"outcome": "cancelled"}})),
             }
         }
-        (_, Some(id)) => connection.respond_error(id, -32601, "Method not supported by pi"),
+        (_, Some(id)) => connection.respond_error(id, -32601, "Method not supported by alxa"),
         _ => {}
     }
 }

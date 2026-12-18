@@ -1,4 +1,4 @@
-//! The loopback MCP server through which an agent reaches the MCP servers whose login pi holds
+//! The loopback MCP server through which an agent reaches the MCP servers whose login alxa holds
 //! (OAuth or a pi provider key). pi calls their tools with its own MCP connections.
 
 use serde_json::{Value, json};

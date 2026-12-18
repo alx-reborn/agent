@@ -171,7 +171,7 @@ pub(crate) fn handle(
             "terminal/wait_for_exit" => context.terminals.wait_for_exit(params).await,
             "terminal/kill" => context.terminals.kill(params),
             "terminal/release" => context.terminals.release(params),
-            _ => return connection.respond_error(id, -32601, "Method not supported by pi"),
+            _ => return connection.respond_error(id, -32601, "Method not supported by alxa"),
         };
         match result {
             Ok(result) => connection.respond(id, result),
