@@ -26,6 +26,7 @@ pub mod login;
 mod login_flows;
 mod model;
 pub mod model_runtime;
+mod model_socket;
 pub(crate) mod output_file;
 mod persistence_socket;
 mod pieces;
@@ -71,6 +72,7 @@ pub use self::file_checkpoints::{
 pub use self::llama_api::LlamaProgressFn;
 pub use self::model::ModelCycleResult;
 pub use self::model_runtime::{ModelRuntime, ModelRuntimeOptions};
+pub use self::model_socket::{ModelRange, SessionUsage, UsageMeter};
 pub use self::persistence_socket::{Persistence, SessionFiles};
 pub use self::pieces::Pieces;
 pub use self::prompt::{BranchPrompt, PromptDisposition, PromptOptions, StreamingBehavior};

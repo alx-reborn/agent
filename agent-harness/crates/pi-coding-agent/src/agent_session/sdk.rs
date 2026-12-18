@@ -168,6 +168,25 @@ fn choose_model(options: &CreateAgentSessionOptions, has_existing: bool) -> (Opt
     (model, fallback)
 }
 
+/// ALX: the chosen model when the session's range allows it, else the first that it does.
+fn in_range(
+    options: &CreateAgentSessionOptions,
+    model: Option<Model>,
+    fallback: Option<String>,
+) -> (Option<Model>, Option<String>) {
+    let (Some(range), Some(chosen)) = (&options.pieces.model_range, &model) else { return (model, fallback) };
+    if range.allows(chosen) {
+        return (model, fallback);
+    }
+    let mut message = super::model_socket::outside_range(chosen);
+    let other = options.services.model_runtime.available_models().into_iter().find(|model| range.allows(model));
+    match &other {
+        Some(other) => message = format!("{message}. Using {}/{}", other.provider, other.id),
+        None => message = format!("{message}. {}", format_no_models_available_message()),
+    }
+    (other, Some(message))
+}
+
 fn choose_thinking_level(
     options: &CreateAgentSessionOptions,
     model: Option<&Model>,
@@ -203,6 +222,7 @@ pub async fn create_agent_session(mut options: CreateAgentSessionOptions) -> any
     let has_thinking_entry =
         options.session_manager.get_branch(None).iter().any(|entry| entry.kind() == "thinking_level_change");
     let (model, model_fallback_message) = choose_model(&options, has_existing);
+    let (model, model_fallback_message) = in_range(&options, model, model_fallback_message);
     let restored = existing.thinking_level.filter(|_| has_thinking_entry);
     let thinking = choose_thinking_level(&options, model.as_ref(), has_existing, restored);
     let (active, selection) = select_tools(&options)?;
@@ -257,7 +277,7 @@ pub async fn create_agent_session(mut options: CreateAgentSessionOptions) -> any
             tool_authorizer: Mutex::new(None),
             sdk_before_tool_call: Mutex::new(None),
             builtins: Mutex::new(builtins),
-            stream_fn,
+            stream_fn: super::model_socket::ranged_stream_fn(weak.clone(), stream_fn),
             model_selected: AtomicBool::new(model.is_some()),
             scoped_models: Mutex::new(options.scoped_models),
             agent_listener: Mutex::new(None),

@@ -8,7 +8,6 @@ use pi_ai::{AssistantMessage, Message, StopReason};
 use serde_json::{Value, json};
 
 use super::{AgentSession, AgentSessionEvent, lock};
-use crate::session::usage::usage_totals;
 
 /// Exit code of print and JSON mode when a run limit stopped the run.
 pub const RUN_LIMIT_EXIT_CODE: i32 = 3;
@@ -64,8 +63,9 @@ impl RunLimitStop {
                 format!("stopped after {} turn{plural} (--max-turns)", self.turns)
             }
             RunLimitKind::Cost => {
-                let max = self.limits.max_cost.unwrap_or_default();
-                format!("stopped at ${:.4} session cost (--max-cost {max})", self.cost)
+                // Another usage meter can stop at a limit of its own.
+                let flag = self.limits.max_cost.map(|max| format!(" (--max-cost {max})")).unwrap_or_default();
+                format!("stopped at ${:.4} session cost{flag}", self.cost)
             }
         }
     }
@@ -121,7 +121,12 @@ impl AgentSession {
     }
 
     fn session_cost(&self) -> f64 {
-        usage_totals(self.session_manager().entries()).cost
+        self.usage_meter().map_or(0.0, |meter| meter.cost(self))
+    }
+
+    /// The limit the usage meter says is used up after `turns`.
+    fn exhausted_limit(&self, turns: u32) -> Option<RunLimitKind> {
+        self.usage_meter()?.exhausted(self, self.run_limits.limits, turns)
     }
 
     fn record_limit_stop(&self, kind: RunLimitKind, turns: u32) {
@@ -132,52 +137,32 @@ impl AgentSession {
 
     /// Whether the session cost already reached `--max-cost`, so a prompt must not start a run.
     pub(crate) fn cost_limit_reached(&self) -> bool {
-        let Some(max) = self.run_limits.limits.max_cost else { return false };
-        if self.session_cost() < max {
-            return false;
-        }
-        self.record_limit_stop(RunLimitKind::Cost, 0);
+        let Some(kind) = self.exhausted_limit(0) else { return false };
+        self.record_limit_stop(kind, 0);
         true
     }
 
     /// At `turn_end`: count the response, and stop the run when a limit is reached and the
     /// run would go on (tool calls, queued messages, or a retry).
     pub(crate) fn check_run_limits(&self, message: &Message) {
-        let limits = self.run_limits.limits;
-        if limits == RunLimits::default() {
-            return;
-        }
         let turns = {
             let mut progress = lock(&self.run_limits.progress);
             progress.turns += 1;
             progress.turns
         };
         let Message::Assistant(message) = message else { return };
+        let Some(kind) = self.exhausted_limit(turns) else { return };
         if !self.run_would_continue(message) {
             return;
         }
-        let kind = if limits.max_turns.is_some_and(|max| turns >= max) {
-            RunLimitKind::Turns
-        } else if limits.max_cost.is_some_and(|max| self.session_cost() >= max) {
-            RunLimitKind::Cost
-        } else {
-            return;
-        };
         self.record_limit_stop(kind, turns);
         self.request_abort();
     }
 
     /// ALX: whether a limit is used up, so a check must not make an ending run go on.
     pub(crate) fn limit_forbids_continuing(&self) -> bool {
-        let limits = self.run_limits.limits;
         let turns = lock(&self.run_limits.progress).turns;
-        let kind = if limits.max_turns.is_some_and(|max| turns >= max) {
-            RunLimitKind::Turns
-        } else if limits.max_cost.is_some_and(|max| self.session_cost() >= max) {
-            RunLimitKind::Cost
-        } else {
-            return false;
-        };
+        let Some(kind) = self.exhausted_limit(turns) else { return false };
         self.record_limit_stop(kind, turns);
         true
     }

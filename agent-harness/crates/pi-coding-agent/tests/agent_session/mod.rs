@@ -17,6 +17,7 @@ mod mcp;
 mod mcp_discovery;
 pub(crate) mod mcp_fake;
 mod mcp_identity;
+mod model_socket;
 mod offline;
 mod persistence_socket;
 mod prompt;

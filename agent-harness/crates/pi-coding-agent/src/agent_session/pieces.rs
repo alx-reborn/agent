@@ -6,7 +6,7 @@ use std::sync::Arc;
 
 use super::{
     ChatHistory, Check, DefaultPrompt, DefaultToolbox, Environment, ExtensionToolHooks, LocalEnvironment, Memory,
-    Permissions, Persistence, Prompt, SessionFiles, ToolHooks, Toolbox,
+    ModelRange, Permissions, Persistence, Prompt, SessionFiles, SessionUsage, ToolHooks, Toolbox, UsageMeter,
 };
 
 #[derive(Clone)]
@@ -27,6 +27,10 @@ pub struct Pieces {
     pub permissions: Option<Arc<dyn Permissions>>,
     /// Where the built-in tools and `!` commands run; `None` runs nothing.
     pub environment: Option<Arc<dyn Environment>>,
+    /// Which models may be used; `None`, the default, allows every model.
+    pub model_range: Option<Arc<dyn ModelRange>>,
+    /// Usage and run limits; `None` limits nothing.
+    pub usage: Option<Arc<dyn UsageMeter>>,
 }
 
 impl Default for Pieces {
@@ -40,6 +44,8 @@ impl Default for Pieces {
             persistence: Some(Arc::new(SessionFiles)),
             permissions: None,
             environment: Some(Arc::new(LocalEnvironment)),
+            model_range: None,
+            usage: Some(Arc::new(SessionUsage)),
         }
     }
 }
