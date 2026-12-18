@@ -12,7 +12,7 @@ The structure applies to every session the process creates: the first one, `/new
 | Name | What it is |
 |------|------------|
 | `default` | pi-rust's behaviour in every socket |
-| `no-session` | `default` without persistence: no session file is written or changed; saved sessions can still be read. `--fork` is refused |
+| `no-session` | `default` without persistence: no session file is written or changed; saved sessions can still be read (one in an old file format is still migrated on open). `--fork`, and `--session` of another project, are refused. ACP clients cannot load its sessions later |
 
 ## Add a structure
 

@@ -3,8 +3,10 @@
 //! Everything runs offline against the faux provider, in a temporary directory.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::io::{BufRead, BufReader, Read, Write};
+use std::net::TcpListener;
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
@@ -17,7 +19,7 @@ use pi_coding_agent::agent_session::{AgentSessionRuntime, ForkPosition, Structur
 use pi_coding_agent::app::{AppOptions, create_app_runtime};
 use pi_coding_agent::session::SessionManager;
 use pi_coding_agent::settings::SettingsManager;
-use serde_json::json;
+use serde_json::{Value, json};
 use tempfile::TempDir;
 
 fn structure(name: &str) -> Structure {
@@ -232,11 +234,16 @@ async fn a_child_session_gets_the_structure_of_its_parent() {
     assert_eq!(run_child(&World::new(), "no-session").await.unwrap_or(0), 0);
 }
 
-fn alxa(world: &World, args: &[&str]) -> std::process::Output {
+fn command(world: &World, args: &[&str]) -> Command {
     let mut command = Command::new(env!("CARGO_BIN_EXE_alxa"));
     command.env_clear().env("HOME", world.root.path()).env("PI_OFFLINE", "1");
     command.env("PI_CODING_AGENT_DIR", &world.agent_dir).current_dir(&world.cwd);
-    command.args(args).stdin(std::process::Stdio::null()).output().unwrap()
+    command.args(args);
+    command
+}
+
+fn alxa(world: &World, args: &[&str]) -> std::process::Output {
+    command(world, args).stdin(Stdio::null()).output().unwrap()
 }
 
 #[test]
@@ -247,12 +254,16 @@ fn an_unknown_structure_is_an_error_that_lists_the_names() {
     assert!(stderr.contains("Unknown structure \"nope\". Structures: default, no-session"), "{stderr}");
 }
 
-#[test]
-fn the_binary_refuses_to_fork_without_persistence() {
-    let output = alxa(&World::new(), &["--structure", "no-session", "--fork", "x", "-p", "hi"]);
+#[tokio::test]
+async fn the_binary_refuses_to_fork_without_persistence() {
+    let world = World::new();
+    let saved = world.saved_session().await;
+    let before = world.session_files();
+    let output = alxa(&world, &["--structure", "no-session", "--fork", &saved.display().to_string(), "-p", "hi"]);
     assert_eq!(output.status.code(), Some(1));
     let stderr = String::from_utf8_lossy(&output.stderr);
-    assert!(stderr.contains("--fork cannot be combined"), "{stderr}");
+    assert!(stderr.contains("Cannot fork a session"), "{stderr}");
+    assert_eq!(world.session_files(), before);
 }
 
 /// `--name` is recorded before the session exists, so it has its own way around the structure.
@@ -272,4 +283,110 @@ async fn the_binary_names_a_session_file_only_with_persistence() {
     let output = rename("default");
     assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
     assert!(std::fs::read_to_string(&saved).unwrap().contains("renamed"));
+}
+
+/// A running `alxa` that is spoken to in JSON lines (RPC and ACP).
+struct Lines {
+    child: Child,
+    input: ChildStdin,
+    output: BufReader<ChildStdout>,
+}
+
+impl Lines {
+    fn start(world: &World, args: &[&str]) -> Self {
+        let mut child = command(world, args).stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().unwrap();
+        let (input, output) = (child.stdin.take().unwrap(), BufReader::new(child.stdout.take().unwrap()));
+        Self { child, input, output }
+    }
+
+    /// Send `message` and read up to the answer with its `id`.
+    fn request(&mut self, message: Value) -> Value {
+        writeln!(self.input, "{message}").unwrap();
+        loop {
+            let mut line = String::new();
+            assert!(self.output.read_line(&mut line).unwrap() > 0, "alxa stopped before answering {message}");
+            let answer: Value = serde_json::from_str(&line).unwrap();
+            if answer["id"] == message["id"] && answer.get("method").is_none() {
+                return answer;
+            }
+        }
+    }
+
+    fn end(mut self) {
+        drop(self.input);
+        self.child.wait().unwrap();
+    }
+}
+
+/// The binary hands the structure to its runtime: a session file opened while it runs, not at
+/// startup, is left alone too.
+#[tokio::test]
+async fn the_binary_applies_the_structure_to_sessions_opened_over_rpc() {
+    for (structure, recorded) in [("no-session", false), ("default", true)] {
+        let world = World::new();
+        let saved = world.saved_session().await;
+        let original = std::fs::read_to_string(&saved).unwrap();
+        let mut alxa = Lines::start(
+            &world,
+            &["--structure", structure, "--provider", "local", "--model", "tiny", "--mode", "rpc"],
+        );
+        let switch = json!({"id": "1", "type": "switch_session", "sessionPath": saved});
+        assert_eq!(alxa.request(switch)["success"], true);
+        let rename = json!({"id": "2", "type": "set_session_name", "name": "renamed"});
+        assert_eq!(alxa.request(rename)["success"], true);
+        alxa.end();
+        assert_eq!(std::fs::read_to_string(&saved).unwrap() != original, recorded, "{structure}");
+    }
+}
+
+/// An OpenAI-compatible model on loopback that always answers `answer`.
+fn model_server() -> u16 {
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = listener.local_addr().unwrap().port();
+    std::thread::spawn(move || {
+        for stream in listener.incoming() {
+            let mut reader = BufReader::new(stream.unwrap());
+            let mut length = 0;
+            loop {
+                let mut header = String::new();
+                reader.read_line(&mut header).unwrap();
+                if let Some(value) = header.to_ascii_lowercase().strip_prefix("content-length:") {
+                    length = value.trim().parse().unwrap();
+                }
+                if header.trim().is_empty() {
+                    break;
+                }
+            }
+            reader.read_exact(&mut vec![0; length]).unwrap();
+            let chunk = json!({"id": "c", "object": "chat.completion.chunk",
+                "choices": [{"index": 0, "delta": {"content": "answer"}, "finish_reason": "stop"}]});
+            let body = format!("data: {chunk}\n\ndata: [DONE]\n\n");
+            let head = "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nConnection: close";
+            write!(reader.get_mut(), "{head}\r\n\r\n{body}").unwrap();
+        }
+    });
+    port
+}
+
+#[test]
+fn the_binary_applies_the_structure_to_acp_sessions() {
+    for (structure, recorded) in [("no-session", 0), ("default", 1)] {
+        let world = World::new();
+        let models = json!({"providers": {"local": {"baseUrl": format!("http://127.0.0.1:{}/v1", model_server()),
+            "api": "openai-completions", "apiKey": "test-key", "models": [{"id": "tiny"}]}}});
+        std::fs::write(world.agent_dir.join("models.json"), models.to_string()).unwrap();
+        let mut alxa = Lines::start(
+            &world,
+            &["--structure", structure, "--provider", "local", "--model", "tiny", "--mode", "acp"],
+        );
+        let request = |id: u32, method: &str, params: Value| json!({"jsonrpc": "2.0", "id": id, "method": method, "params": params});
+        alxa.request(request(1, "initialize", json!({"protocolVersion": 1})));
+        let created = alxa.request(request(2, "session/new", json!({"cwd": world.cwd, "mcpServers": []})));
+        let id = created["result"]["sessionId"].as_str().expect("a session").to_string();
+        let prompt = json!({"sessionId": id, "prompt": [{"type": "text", "text": "hello"}]});
+        let answer = alxa.request(request(3, "session/prompt", prompt));
+        assert_eq!(answer["result"]["stopReason"], "end_turn", "{structure}: {answer}");
+        alxa.end();
+        assert_eq!(world.session_files().len(), recorded, "{structure}");
+    }
 }

@@ -222,6 +222,8 @@ struct SessionPlace<'a> {
     dir_override: Option<&'a Path>,
     interactive: bool,
     settings: &'a SettingsManager,
+    /// ALX: false for a structure without persistence.
+    records: bool,
 }
 
 impl SessionPlace<'_> {
@@ -230,6 +232,10 @@ impl SessionPlace<'_> {
     }
 
     fn fork(&self, source: &Path, id: Option<String>) -> Result<SessionManager, Exit> {
+        // ALX: forking writes a file before there is a session to ask.
+        if !self.records {
+            return Err(fail("Cannot fork a session with a structure that records no sessions"));
+        }
         let options = NewSessionOptions { id, parent_session: None };
         SessionManager::fork_from(source, self.cwd, self.dir_override, self.agent_dir, options).map_err(fail)
     }
@@ -509,14 +515,11 @@ async fn start(raw: Vec<String>, structures: Structures) -> anyhow::Result<i32> 
         .or_else(|| startup_settings.session_dir());
     let interactive = mode == AppMode::Interactive && std::io::stdin().is_terminal();
     let settings = &startup_settings;
-    let place =
-        SessionPlace { cwd: &cwd, agent_dir: &agent_dir, dir_override: dir_override.as_deref(), interactive, settings };
-    // ALX: `--fork` and `--name` write session files before there is a session to ask.
     let records = structure.pieces().persistence.is_some();
-    if !records && args.fork.is_some() {
-        return Err(fail("--fork cannot be combined with a structure that records no sessions").into());
-    }
+    let dir_override = dir_override.as_deref();
+    let place = SessionPlace { cwd: &cwd, agent_dir: &agent_dir, dir_override, interactive, settings, records };
     let mut session_manager = check_session_cwd(create_session_manager(&args, &place).await?, &place).await?;
+    // ALX: `--name` is written to the file before there is a session to ask.
     if !records {
         session_manager = session_manager.into_in_memory();
     }
