@@ -8,7 +8,7 @@ use pi_agent::{SharedTool, ToolRegistry};
 use pi_ai::transcript::{current_system_message, current_tools, tool_state_changes};
 use pi_ai::{Message, SystemMessage, UserContent};
 
-use super::tools::{ActiveSelection, ToolInfo, ToolSource, default_tool_names, prompt_options};
+use super::tools::{ActiveSelection, ToolInfo, ToolSource, prompt_options};
 use super::{AgentSession, lock};
 use crate::settings::tools::apply_tool_modifiers;
 use crate::system_prompt::{
@@ -126,7 +126,7 @@ impl AgentSession {
             let tools = lock(&self.tools);
             (tools.uses_default_tools, tools.default_tool_modifiers.clone())
         };
-        if uses { default_tool_names(self.settings(), &modifiers) } else { Vec::new() }
+        if uses { self.toolbox_default_tools(&modifiers) } else { Vec::new() }
     }
 
     /// Restore the loadout the branch records, if it records one, with `+name`/`-name` `modifiers`

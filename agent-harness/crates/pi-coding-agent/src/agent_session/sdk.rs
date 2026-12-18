@@ -13,7 +13,7 @@ use super::auth::auth_stream_fn;
 use super::builtins::{BuiltinState, McpSessionOptions};
 use super::cache::SessionWarmerHost;
 use super::services::AgentSessionServices;
-use super::tools::{ActiveSelection, ToolSelection, ToolState, builtin_tools, default_tool_names, prompt_options};
+use super::tools::{ActiveSelection, ToolSelection, ToolState, default_tool_names, prompt_options};
 use super::{AgentSession, RunState, lock};
 use crate::app::format_no_models_available_message;
 use crate::cache_warmer::CacheWarmer;
@@ -61,6 +61,8 @@ pub struct CreateAgentSessionOptions {
     pub tool_options: Option<ToolsOptions>,
     /// `--max-turns` and `--max-cost` (pi-rust).
     pub run_limits: super::RunLimits,
+    /// ALX: what the session is made of; the default is pi-rust.
+    pub pieces: super::Pieces,
 }
 
 impl CreateAgentSessionOptions {
@@ -82,6 +84,7 @@ impl CreateAgentSessionOptions {
             session_start_event: None,
             tool_options: None,
             run_limits: super::RunLimits::default(),
+            pieces: super::Pieces::default(),
         }
     }
 }
@@ -99,7 +102,11 @@ fn select_tools(options: &CreateAgentSessionOptions) -> anyhow::Result<(Vec<Stri
         anyhow::bail!("Invalid tools option: {error}");
     }
     let settings = &options.services.settings;
-    let defaults = if options.no_tools.is_some() { Vec::new() } else { default_tool_names(settings, &[]) };
+    let toolbox = options.pieces.toolbox.as_ref().and_then(|toolbox| toolbox.default_tools());
+    let defaults = match options.no_tools {
+        Some(_) => Vec::new(),
+        None => toolbox.unwrap_or_else(|| default_tool_names(settings, &[])),
+    };
     let modifiers = options.tools.clone().filter(|tools| tools.iter().any(|entry| is_tool_modifier(entry)));
     let selected = match &modifiers {
         Some(modifiers) => Some(apply_tool_modifiers(&defaults, modifiers)),
@@ -230,8 +237,7 @@ pub async fn create_agent_session(options: CreateAgentSessionOptions) -> anyhow:
     let (idle, _) = watch::channel(true);
     let session = Arc::new_cyclic(|weak| {
         let tool_options = options.tool_options;
-        let builtin = builtin_tools(&services.cwd, &settings, tool_options.as_ref(), weak.clone());
-        let mut tools = ToolState::new(builtin, options.custom_tools, selection, base_prompt);
+        let mut tools = ToolState::new(Vec::new(), options.custom_tools, selection, base_prompt);
         tools.tool_options = tool_options;
         let warmer_host = Arc::new(SessionWarmerHost::new(weak.clone()));
         AgentSession {
@@ -258,11 +264,14 @@ pub async fn create_agent_session(options: CreateAgentSessionOptions) -> anyhow:
             request_hooks,
             compactor: Mutex::new(Some(Arc::new(super::DefaultCompactor))),
             checkpointer: Mutex::new(Some(Arc::new(super::FileCheckpoints::default()))),
+            pieces: Mutex::new(options.pieces),
             context_usage_cache: Default::default(),
             weak: weak.clone(),
         }
     });
     crate::acp_client::host::track_session(&session);
+    let builtin = session.builtin_tools();
+    lock(&session.tools).set_builtin(builtin);
     session.install_builtin_tools();
     session.refresh_tools(ActiveSelection { names: Some(active), include_all_registered: true });
     // A resumed session that uses the default tools gets the loadout its transcript records.

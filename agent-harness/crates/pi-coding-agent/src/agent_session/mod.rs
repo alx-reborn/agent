@@ -25,6 +25,7 @@ mod login_flows;
 mod model;
 pub mod model_runtime;
 pub(crate) mod output_file;
+mod pieces;
 mod prompt;
 mod routing;
 mod run;
@@ -38,6 +39,7 @@ mod runtime_virtual;
 pub mod sdk;
 pub mod services;
 mod tool_api;
+mod tool_socket;
 mod tools;
 mod tree;
 
@@ -64,6 +66,7 @@ pub use self::file_checkpoints::{
 pub use self::llama_api::LlamaProgressFn;
 pub use self::model::ModelCycleResult;
 pub use self::model_runtime::{ModelRuntime, ModelRuntimeOptions};
+pub use self::pieces::Pieces;
 pub use self::prompt::{BranchPrompt, PromptDisposition, PromptOptions, StreamingBehavior};
 pub use self::run_limits::{RUN_LIMIT_EXIT_CODE, RunLimitKind, RunLimitStop, RunLimits};
 pub use self::runtime::{
@@ -79,6 +82,7 @@ pub use self::services::{
     AgentSessionServices, CreateServicesOptions, DiagnosticLevel, ResourceOptions, RuntimeDiagnostic,
     create_agent_session_services,
 };
+pub use self::tool_socket::{CHECK_MESSAGE_TYPE, Check, DefaultToolbox, ExtensionToolHooks, ToolHooks, Toolbox};
 pub use self::tools::{ToolInfo, ToolSource};
 pub use self::tree::{NavigateTreeOptions, NavigateTreeResult, SessionStatsReport};
 use crate::model_resolver::ScopedModel;
@@ -181,6 +185,8 @@ pub struct AgentSession {
     request_hooks: RequestHooksSlot,
     /// ALX: what records and rewinds for `/undo`; `None` records nothing.
     checkpointer: Mutex<Option<Arc<dyn Checkpointer>>>,
+    /// ALX: the other sockets of this session.
+    pieces: Mutex<Pieces>,
     /// The last [`Self::context_usage`] and what it depends on (pi-rust): native extensions read
     /// it with every event.
     context_usage_cache: Mutex<Option<(tree::UsageKey, Option<crate::compaction::ContextUsage>)>>,

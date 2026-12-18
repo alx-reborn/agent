@@ -167,6 +167,21 @@ impl AgentSession {
         self.request_abort();
     }
 
+    /// ALX: whether a limit is used up, so a check must not make an ending run go on.
+    pub(crate) fn limit_forbids_continuing(&self) -> bool {
+        let limits = self.run_limits.limits;
+        let turns = lock(&self.run_limits.progress).turns;
+        let kind = if limits.max_turns.is_some_and(|max| turns >= max) {
+            RunLimitKind::Turns
+        } else if limits.max_cost.is_some_and(|max| self.session_cost() >= max) {
+            RunLimitKind::Cost
+        } else {
+            return false;
+        };
+        self.record_limit_stop(kind, turns);
+        true
+    }
+
     fn run_would_continue(&self, message: &AssistantMessage) -> bool {
         match message.stop_reason {
             StopReason::Aborted => false,

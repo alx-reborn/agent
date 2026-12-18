@@ -24,6 +24,7 @@ mod tool_loadout;
 mod tool_options;
 mod tool_registry;
 mod tool_search;
+mod tool_socket;
 mod tool_support;
 mod tree;
 mod virtual_models;

@@ -98,7 +98,9 @@ impl AgentSession {
                 self.continue_agent_run().await?;
                 continue;
             }
-            if self.abort_requested() || !self.before_settle_boundary().await || self.abort_requested() {
+            let goes_on =
+                !self.abort_requested() && (self.before_settle_boundary().await || self.check_before_stop().await);
+            if !goes_on || self.abort_requested() {
                 break;
             }
             self.continue_agent_run().await?;

@@ -84,14 +84,29 @@ fn after_tool_call_hook(weak: Weak<AgentSession>) -> AfterToolCallFn {
         let weak = weak.clone();
         async move {
             let session = weak.upgrade()?;
-            let hooked = session.extension_tool_result(&call).await;
-            let content = hooked.as_ref().and_then(|hooked| hooked.content.clone());
+            let hooked = match session.tool_hooks() {
+                Some(hooks) => hooks.after_tool(&session, &call).await,
+                None => None,
+            };
+            let mut content = hooked.as_ref().and_then(|hooked| hooked.content.clone());
+            let notes = session.check_after_tool(&call).await;
+            // New content drops the structured content unless it is given again.
+            let structured = content.is_none().then(|| call.result.structured_content.clone()).flatten();
+            let noted = !notes.is_empty();
+            if noted {
+                content.get_or_insert_with(|| call.result.content.clone()).extend(notes);
+            }
             let base = content.clone().unwrap_or_else(|| call.result.content.clone());
             let normalized = session.normalize_tool_images(&base);
-            if hooked.is_none() && normalized.is_none() {
+            if hooked.is_none() && normalized.is_none() && !noted {
                 return None;
             }
             let mut result = hooked.unwrap_or_default();
+            if noted {
+                result.structured_content = result.structured_content.take().or(structured);
+                // The model has to read the message.
+                result.terminate = Some(false);
+            }
             result.content = normalized.or(content);
             Some(result)
         }
@@ -101,11 +116,14 @@ fn after_tool_call_hook(weak: Weak<AgentSession>) -> AfterToolCallFn {
 
 /// `turn_end` boundary handlers decide whether the run continues (upstream `finishTurn`).
 fn finish_turn_hook(weak: Weak<AgentSession>) -> FinishTurnFn {
-    Arc::new(move |turn, _cancel| {
+    Arc::new(move |turn, cancel| {
         let weak = weak.clone();
         async move {
             let session = weak.upgrade()?;
             let continued = session.finish_turn_boundary(turn.message, turn.tool_results).await;
+            if !cancel.is_cancelled() {
+                session.check_after_turn(turn.message, turn.tool_results).await;
+            }
             continued.then_some(AgentTurnDecision::Continue)
         }
         .boxed()
@@ -190,12 +208,18 @@ fn before_tool_call_hook(weak: Weak<AgentSession>) -> BeforeToolCallFn {
                 let reach = session.tool(name).and_then(|tool| tool.reaches_tools(call.args));
                 manager.wait_for_tool_call(name, reach.as_ref(), &cancel).await;
             }
-            let (result, blocker) = session.extension_tool_call(&call).await;
-            if let Some(blocked) = result.as_ref().filter(|result| result.block) {
-                let reason = blocked.reason.as_deref();
-                let input = blocked.args.as_ref().unwrap_or(call.args);
-                session.emit_tool_call_blocked(&call, input, reason, "extension", blocker.as_deref());
+            let result = match session.tool_hooks() {
+                Some(hooks) => hooks.before_tool(&session, &call).await,
+                None => None,
+            };
+            if result.as_ref().is_some_and(|result| result.block) {
                 return result;
+            }
+            let args = result.as_ref().and_then(|result| result.args.as_ref()).unwrap_or(call.args);
+            if let Some(reason) = session.check_before_tool(&BeforeToolCall { args, ..call }).await {
+                session.emit_tool_call_blocked(&call, args, Some(&reason), "check", None);
+                let blocked = BeforeToolCallResult { block: true, reason: Some(reason), ..Default::default() };
+                return edited(Some(blocked));
             }
             let authorize = lock(&session.tool_authorizer).clone();
             if let Some(authorize) = authorize {

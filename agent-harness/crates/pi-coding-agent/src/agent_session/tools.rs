@@ -354,10 +354,9 @@ impl AgentSession {
         variables
     }
 
-    /// The built-in tools with this session's tool options.
+    /// The tools of the session's toolbox.
     pub(crate) fn builtin_tools(&self) -> Vec<SharedTool> {
-        let custom = super::lock(&self.tools).tool_options.clone();
-        builtin_tools(self.cwd(), self.settings(), custom.as_ref(), self.weak.clone())
+        self.toolbox().map(|toolbox| toolbox.tools(self)).unwrap_or_default()
     }
 }
 
