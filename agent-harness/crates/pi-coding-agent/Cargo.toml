@@ -7,11 +7,14 @@ license.workspace = true
 publish.workspace = true
 repository.workspace = true
 rust-version.workspace = true
+autobins = false
 autotests = false
 
+# ALX: `alxa` is built by `crates/alx-structures`; this one has the default structure only and is
+# what the tests of this crate run.
 [[bin]]
-name = "alxa"
-path = "src/main.rs"
+name = "alxa-core"
+path = "src/bin/alxa-core.rs"
 
 [[test]]
 name = "integration"

@@ -154,5 +154,5 @@ On Windows, use the `.zip` file name.
 You need Rust 1.85 or newer.
 
 ```sh
-cargo install --path crates/pi-coding-agent
+cargo install --path crates/alx-structures
 ```

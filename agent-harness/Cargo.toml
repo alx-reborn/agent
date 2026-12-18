@@ -1,6 +1,7 @@
 [workspace]
 resolver = "3"
 members = [
+    "crates/alx-structures",
     "crates/pi-ai",
     "crates/pi-agent",
     "crates/pi-chord",

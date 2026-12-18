@@ -10,7 +10,7 @@ out="$(mkdir -p "${2:-.}" && cd "${2:-.}" && pwd)"
 "$root/scripts/check-version.sh" "$version"
 
 (cd "$root/agent" && cargo build --release --locked -j "${ALX_JOBS:-4}")
-(cd "$root/agent-harness" && cargo build --release --locked -j "${ALX_JOBS:-4}" -p pi-coding-agent --bin alxa)
+(cd "$root/agent-harness" && cargo build --release --locked -j "${ALX_JOBS:-4}" -p alx-structures --bin alxa)
 target="${CARGO_TARGET_DIR:-}"
 alx="${target:-$root/agent/target}/release/alx"
 alxa="${target:-$root/agent-harness/target}/release/alxa"

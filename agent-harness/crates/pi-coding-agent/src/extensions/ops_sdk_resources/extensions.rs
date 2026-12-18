@@ -138,6 +138,7 @@ async fn start(
     let (started, diagnostics) = start_runner(&services, Some(ExtensionRuntime::QuickJs), &reload.entries).await;
     warnings.extend(diagnostics.into_iter().map(|warning| json!({"path": "<runtime>", "warning": warning.message})));
     let child = started?;
+    child.set_structure(parent.structure());
     let link = ParentLink {
         parent: Arc::downgrade(parent),
         loader: reload.id,

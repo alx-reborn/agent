@@ -356,7 +356,7 @@ async fn print_mode_exits_143_on_sigterm_and_kills_detached_children() {
     let (url, _) = mock_server(vec![tool_call_body("call_1", "bash", command), text_body("unused")]).await;
     setup(root.path(), &url);
     std::fs::write(root.path().join("agent/oauth.json"), r#"{"legacy": {"access": "a"}}"#).unwrap();
-    let mut command = tokio::process::Command::new(env!("CARGO_BIN_EXE_alxa"));
+    let mut command = tokio::process::Command::new(env!("CARGO_BIN_EXE_alxa-core"));
     cli_support::isolate(command.as_std_mut(), root.path());
     let mut child = command
         .args(["--model", "mock/mock-model", "-p", "Run it"])
@@ -403,7 +403,7 @@ const FAKE_OPENAI_KEY: &str = "sk-test-fake-key-for-isolation";
 /// `pi auth check --json` for `provider`: through [`cli_support::isolate`], or with only the
 /// home and agent directories set, so inherited variables still reach `pi`.
 fn auth_check(root: &std::path::Path, provider: &str, isolated: bool) -> Value {
-    let mut command = std::process::Command::new(env!("CARGO_BIN_EXE_alxa"));
+    let mut command = std::process::Command::new(env!("CARGO_BIN_EXE_alxa-core"));
     if isolated {
         cli_support::isolate(&mut command, root);
     } else {

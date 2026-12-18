@@ -148,7 +148,7 @@ async fn extension_stderr_keeps_its_label_through_a_path_alias() {
 fn native_package() -> &'static str {
     let fixture = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/native/fixture.mjs");
     let package = serde_json::json!({"name": "native-fixture", "pi": {"native": [{
-        "command": env!("CARGO_BIN_EXE_alxa"),
+        "command": env!("CARGO_BIN_EXE_alxa-core"),
         "args": [fixture.display().to_string()],
         "env": {"PI_JS_FORK": "1"},
     }]}});

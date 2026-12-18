@@ -75,11 +75,11 @@ impl Compactor for DefaultCompactor {
 impl AgentSession {
     /// Replace the compaction of this session, or remove it with `None`.
     pub fn set_compactor(&self, compactor: Option<Arc<dyn Compactor>>) {
-        *lock(&self.compactor) = compactor;
+        lock(&self.pieces).compactor = compactor;
     }
 
     fn compactor(&self) -> Option<Arc<dyn Compactor>> {
-        lock(&self.compactor).clone()
+        lock(&self.pieces).compactor.clone()
     }
 
     /// Summarize older history now (`/compact`, RPC `compact`).

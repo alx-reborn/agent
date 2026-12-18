@@ -4,19 +4,15 @@
 use crate::cli_support;
 
 use std::ffi::OsString;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::process::{Command, Output, Stdio};
 
-use cli_support::{isolate, setup};
+use cli_support::{app_on_path, isolate, setup};
 use serde_json::{Value, json};
-
-fn bin_dir() -> PathBuf {
-    Path::new(env!("CARGO_BIN_EXE_alxa")).parent().unwrap().to_path_buf()
-}
 
 /// `pi doctor` with `path` as `PATH` and a terminal that supports Kitty images.
 fn doctor(root: &Path, path: OsString, args: &[&str]) -> Output {
-    let mut command = Command::new(env!("CARGO_BIN_EXE_alxa"));
+    let mut command = Command::new(env!("CARGO_BIN_EXE_alxa-core"));
     isolate(&mut command, root)
         .arg("doctor")
         .args(args)
@@ -41,7 +37,7 @@ fn doctor_json_reports_a_healthy_setup() {
     setup(root.path(), "http://127.0.0.1:9/v1");
     std::fs::write(root.path().join("agent/settings.json"), json!({"theme": "dark"}).to_string()).unwrap();
 
-    let output = doctor(root.path(), bin_dir().into_os_string(), &["--json"]);
+    let output = doctor(root.path(), app_on_path(root.path()).into_os_string(), &["--json"]);
     assert_eq!(output.status.code(), Some(0), "stdout: {}\nstderr: {}", text(&output.stdout), text(&output.stderr));
     let report: Value = serde_json::from_slice(&output.stdout).unwrap();
     assert_eq!(report["ok"], json!(true), "{report:#}");
@@ -67,10 +63,10 @@ fn doctor_json_reports_a_healthy_setup() {
     assert_eq!((terminal["interactive"].clone(), terminal["keyboardProtocol"].clone()), (json!(false), Value::Null));
     assert!(!text(&output.stdout).contains("secret-key"), "the models.json key leaked");
 
-    let usage = doctor(root.path(), bin_dir().into_os_string(), &["--bogus"]);
+    let usage = doctor(root.path(), app_on_path(root.path()).into_os_string(), &["--bogus"]);
     assert_eq!(usage.status.code(), Some(1));
     assert!(text(&usage.stderr).contains("Unknown argument --bogus"));
-    let help = doctor(root.path(), bin_dir().into_os_string(), &["--help"]);
+    let help = doctor(root.path(), app_on_path(root.path()).into_os_string(), &["--help"]);
     assert!(help.status.success() && text(&help.stdout).contains("doctor [--json]"));
 }
 
@@ -81,7 +77,7 @@ fn doctor_warns_when_a_moved_feature_extension_is_missing() {
     let settings = json!({"statusLine": {"preset": "pills"}, "terminal": {"iterm2": false}});
     std::fs::write(root.path().join("agent/settings.json"), settings.to_string()).unwrap();
 
-    let output = doctor(root.path(), bin_dir().into_os_string(), &["--json"]);
+    let output = doctor(root.path(), app_on_path(root.path()).into_os_string(), &["--json"]);
     let report: Value = serde_json::from_slice(&output.stdout).unwrap();
     let warnings: Vec<&str> = report["warnings"].as_array().unwrap().iter().filter_map(Value::as_str).collect();
     let moved: Vec<&&str> = warnings.iter().filter(|warning| warning.contains("marketplace:")).collect();
@@ -117,12 +113,12 @@ fn doctor_reports_a_pi_earlier_on_path_and_broken_files_without_secrets() {
     }});
     std::fs::write(agent.join("mcp.json"), mcp.to_string()).unwrap();
 
-    let path = std::env::join_paths([fake.clone(), bin_dir()]).unwrap();
+    let path = std::env::join_paths([fake.clone(), app_on_path(root.path())]).unwrap();
     let output = doctor(root.path(), path.clone(), &[]);
     let stdout = text(&output.stdout);
     assert_eq!(output.status.code(), Some(1), "stdout: {stdout}\nstderr: {}", text(&output.stderr));
     assert!(stdout.contains(&fake.join("alxa").display().to_string()), "{stdout}");
-    assert!(stdout.contains(&bin_dir().join("alxa").display().to_string()), "{stdout}");
+    assert!(stdout.contains(&app_on_path(root.path()).join("alxa").display().to_string()), "{stdout}");
     assert!(stdout.contains("Another alxa comes first on PATH"), "{stdout}");
     assert!(stdout.contains("Invalid settings file"), "{stdout}");
     assert!(stdout.contains("MCP server \"gone\": command \"no-such-mcp-server\" not found"), "{stdout}");

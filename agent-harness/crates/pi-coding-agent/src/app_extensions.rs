@@ -22,6 +22,7 @@ pub(super) async fn load(options: &AppOptions, services: &AgentSessionServices) 
         inline: options.inline_extensions.clone(),
         runtime: options.extension_runtime,
         mode: options.bind_mode,
+        structure: options.structure,
         ..LoadOptions::default()
     };
     let mut loaded = load_extensions(services, &load_options).await;
@@ -123,7 +124,12 @@ pub(super) async fn trust_decision(
     })
     .await;
     let inline: Vec<_> = options.inline_extensions.iter().filter(|extension| !extension.builtin()).cloned().collect();
-    let load_options = LoadOptions { inline, runtime: options.extension_runtime, ..LoadOptions::default() };
+    let load_options = LoadOptions {
+        inline,
+        runtime: options.extension_runtime,
+        structure: options.structure,
+        ..LoadOptions::default()
+    };
     let loaded = load_extensions(&services, &load_options).await;
     let Some(runner) = loaded.runner else { return (None, Vec::new()) };
     if !runner.has_handlers("project_trust") {

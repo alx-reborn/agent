@@ -127,6 +127,7 @@ pub const CLI_OPTIONS: &[CliOption] = &[
     ),
     valued("--session-dir", None, "<dir>", Dir, &["Directory for session storage and lookup"]),
     flag("--no-session", None, &["Don't save session (ephemeral)"]),
+    valued("--structure", None, "<name>", Text, &["Structure to build sessions from (default: default)"]),
     valued("--name", Some("-n"), "<name>", Text, &["Set session display name"]),
     valued(
         "--models",

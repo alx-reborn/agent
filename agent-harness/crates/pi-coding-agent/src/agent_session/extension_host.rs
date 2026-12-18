@@ -652,8 +652,9 @@ impl AgentSession {
         let flags = flags.as_object().map(|flags| flags.clone().into_iter().collect()).unwrap_or_default();
         let runtime = old.as_ref().and_then(|runner| runner.requested_runtime());
         let mode = bindings.as_ref().map(|bindings| bindings.mode);
+        let structure = self.structure;
         let options =
-            crate::extensions::LoadOptions { flag_values: flags, inline, runtime, mode, ..Default::default() };
+            crate::extensions::LoadOptions { flag_values: flags, inline, runtime, mode, structure, entries: None };
         let loaded = crate::extensions::load_extensions(self.services(), &options).await;
         for diagnostic in package_error.iter().chain(&loaded.diagnostics) {
             if let Some(bindings) = &bindings

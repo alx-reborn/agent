@@ -10,7 +10,7 @@ use cli_support::{isolate, setup};
 use pi_coding_agent::cli::table::{CLI_COMMANDS, option_words};
 
 fn run_pi(root: &Path, args: &[&str]) -> Output {
-    let mut command = Command::new(env!("CARGO_BIN_EXE_alxa"));
+    let mut command = Command::new(env!("CARGO_BIN_EXE_alxa-core"));
     isolate(&mut command, root).args(args).current_dir(root.join("work")).stdin(Stdio::null());
     command.output().unwrap()
 }
@@ -86,10 +86,9 @@ mod unix {
         let root = root();
         let script = root.path().join("pi.bash");
         std::fs::write(&script, run_pi(root.path(), &["completion", "bash"]).stdout).unwrap();
-        let bin = Path::new(env!("CARGO_BIN_EXE_alxa")).parent().unwrap();
+        let bin = crate::cli_support::app_on_path(root.path());
         let path = std::env::join_paths(
-            std::iter::once(bin.to_path_buf())
-                .chain(std::env::split_paths(&std::env::var_os("PATH").unwrap_or_default())),
+            std::iter::once(bin).chain(std::env::split_paths(&std::env::var_os("PATH").unwrap_or_default())),
         )
         .unwrap();
         let function = format!("_{}_completion", pi_coding_agent::resources::brand::APP_NAME);

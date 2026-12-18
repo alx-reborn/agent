@@ -1,5 +1,9 @@
 //! Coding agent: tools, sessions, system prompt, compaction, and CLI modes.
 
+// ALX: the command line lives in the library, so that a binary of another crate can give it the
+// structures; `main.rs` names the library as a binary would.
+extern crate self as pi_coding_agent;
+
 pub mod acp;
 pub mod acp_client;
 pub mod agent_session;
@@ -15,6 +19,8 @@ pub mod completion;
 pub mod config;
 pub mod diagnostics;
 pub mod doctor;
+#[path = "main.rs"]
+pub mod entry;
 pub mod experimental;
 pub mod export;
 pub mod extension_ui;

@@ -6,7 +6,7 @@ use pi_ai::auth::OAuthLookup;
 use pi_ai::env::{process_env_value, set_child_process_env};
 use pi_coding_agent::acp::{AcpModeOptions, run_acp_mode};
 use pi_coding_agent::agent_session::auth::configure_http_from_settings;
-use pi_coding_agent::agent_session::{BUILTIN_EXTENSIONS, DiagnosticLevel, RuntimeDiagnostic};
+use pi_coding_agent::agent_session::{BUILTIN_EXTENSIONS, DiagnosticLevel, RuntimeDiagnostic, Structure};
 use pi_coding_agent::app::{
     AppOptions, create_app_runtime, format_no_models_available_message, package_trust_extensions,
 };
@@ -99,8 +99,14 @@ fn fuzzy_matches(text: &str, query: &str) -> bool {
 
 /// `--list-models [search]`: models with configured auth, as an aligned table. The runtime is
 /// created first, so `--api-key`, `-a`/`-na`, and providers extensions register count too.
-async fn list_models(search: &str, args: &Args, cwd: &Path, agent_dir: &Path) -> anyhow::Result<()> {
-    let options = AppOptions { oauth: Some(oauth_lookup()), ..AppOptions::from_args(args, cwd, agent_dir) };
+async fn list_models(
+    search: &str,
+    args: &Args,
+    structure: Structure,
+    cwd: &Path,
+    agent_dir: &Path,
+) -> anyhow::Result<()> {
+    let options = AppOptions { oauth: Some(oauth_lookup()), structure, ..AppOptions::from_args(args, cwd, agent_dir) };
     let runtime = create_app_runtime(options, SessionManager::in_memory(cwd)).await?;
     let model_runtime = runtime.session().model_runtime().clone();
     if let Some(error) = model_runtime.load_error() {
@@ -320,14 +326,29 @@ fn report(diagnostics: &[RuntimeDiagnostic]) {
     }
 }
 
-async fn run(raw: Vec<String>) -> anyhow::Result<i32> {
+/// The structures `--structure` chooses from, by name; [`DEFAULT_STRUCTURE`] is one of them.
+pub type Structures = &'static [(&'static str, Structure)];
+
+/// What runs without `--structure`.
+const DEFAULT_STRUCTURE: &str = "default";
+
+fn find_structure(structures: Structures, name: Option<&str>) -> Result<Structure, Exit> {
+    let name = name.unwrap_or(DEFAULT_STRUCTURE);
+    let found = structures.iter().find(|(known, _)| *known == name);
+    found.map(|(_, structure)| *structure).ok_or_else(|| {
+        let names: Vec<&str> = structures.iter().map(|(known, _)| *known).collect();
+        fail(format!("Unknown structure \"{name}\". Structures: {}", names.join(", ")))
+    })
+}
+
+async fn run(raw: Vec<String>, structures: Structures) -> anyhow::Result<i32> {
     if pi_coding_agent::experimental::process::run_internal_process_from_env(&raw).await? {
         return Ok(0);
     }
     if let Some(code) = pi_coding_agent::experimental::entry::run_experimental_entry(&raw).await {
         return Ok(code);
     }
-    start(raw).await.or_else(|error| error.downcast::<Exit>().map(|exit| exit.0))
+    start(raw, structures).await.or_else(|error| error.downcast::<Exit>().map(|exit| exit.0))
 }
 
 fn resolve_startup_cwd(result: std::io::Result<PathBuf>) -> anyhow::Result<PathBuf> {
@@ -342,7 +363,7 @@ fn resolve_startup_cwd(result: std::io::Result<PathBuf>) -> anyhow::Result<PathB
     })
 }
 
-async fn start(raw: Vec<String>) -> anyhow::Result<i32> {
+async fn start(raw: Vec<String>, structures: Structures) -> anyhow::Result<i32> {
     reset_timings(pi_coding_agent::diagnostics::timings::MAIN);
     set_child_process_env("PI_CODING_AGENT", "true");
     set_child_process_env("AI_AGENT", "pi");
@@ -403,6 +424,7 @@ async fn start(raw: Vec<String>) -> anyhow::Result<i32> {
         println!("{}", env!("CARGO_PKG_VERSION"));
         return Ok(0);
     }
+    let structure = find_structure(structures, args.structure.as_deref())?;
     let startup_settings = SettingsManager::create(
         &cwd,
         &agent_dir,
@@ -440,22 +462,24 @@ async fn start(raw: Vec<String>) -> anyhow::Result<i32> {
     let migrations = pi_coding_agent::migrations::run_migrations(&cwd, &agent_dir);
     time("runMigrations");
     if args.help {
-        let options = AppOptions { oauth: Some(oauth_lookup()), ..AppOptions::from_args(&args, &cwd, &agent_dir) };
+        let options =
+            AppOptions { oauth: Some(oauth_lookup()), structure, ..AppOptions::from_args(&args, &cwd, &agent_dir) };
         let flags = pi_coding_agent::app::extension_help_flags(&options, &cwd).await;
         say_stdout(&help_text_with_flags(&flags));
         return Ok(0);
     }
     if let Some(search) = &args.list_models {
-        list_models(search, &args, &cwd, &agent_dir).await?;
+        list_models(search, &args, structure, &cwd, &agent_dir).await?;
         return Ok(0);
     }
     let print_mode = !acp && matches!(mode, AppMode::Print | AppMode::Json);
     let output_schema = OutputSchema::from_args(&args, &cwd, print_mode).map_err(fail)?;
     if acp {
-        let options = AcpModeOptions {
+        let mut options = AcpModeOptions {
             extension_host: Some(ExtensionRpcHost::shared()),
             ..AcpModeOptions::from_args(&args, &cwd, &agent_dir, oauth_lookup())
         };
+        options.app.structure = structure;
         return Ok(run_acp_mode(options).await);
     }
     if mode == AppMode::Interactive && should_run_first_time_setup(&pi_coding_agent::config::settings_path(&agent_dir))
@@ -487,7 +511,15 @@ async fn start(raw: Vec<String>) -> anyhow::Result<i32> {
     let settings = &startup_settings;
     let place =
         SessionPlace { cwd: &cwd, agent_dir: &agent_dir, dir_override: dir_override.as_deref(), interactive, settings };
+    // ALX: `--fork` and `--name` write session files before there is a session to ask.
+    let records = structure.pieces().persistence.is_some();
+    if !records && args.fork.is_some() {
+        return Err(fail("--fork cannot be combined with a structure that records no sessions").into());
+    }
     let mut session_manager = check_session_cwd(create_session_manager(&args, &place).await?, &place).await?;
+    if !records {
+        session_manager = session_manager.into_in_memory();
+    }
     if let Some(name) = &args.name {
         let Some(name) = normalize_session_name(name) else {
             return Err(fail("--name requires a non-empty value").into());
@@ -497,6 +529,7 @@ async fn start(raw: Vec<String>) -> anyhow::Result<i32> {
 
     let mut options = AppOptions {
         oauth: Some(oauth_lookup()),
+        structure,
         output_schema: output_schema.clone(),
         bind_mode: Some(match mode {
             _ if interactive => ExtensionMode::Tui,
@@ -637,7 +670,7 @@ async fn start(raw: Vec<String>) -> anyhow::Result<i32> {
 /// only 1 MiB, which deep debug-build futures overflow.
 const STACK_SIZE: usize = 8 * 1024 * 1024;
 
-fn main() {
+pub fn run_main(structures: Structures) {
     // child_process.fork in an extension starts this binary to run a script like node.
     if let Some(code) = pi_js::runner::child_main() {
         std::process::exit(code);
@@ -649,7 +682,7 @@ fn main() {
             .thread_stack_size(STACK_SIZE)
             .build()
             .expect("tokio runtime");
-        let code = match runtime.block_on(run(raw)) {
+        let code = match runtime.block_on(run(raw, structures)) {
             Ok(code) => code,
             Err(error) => {
                 eprintln!("Error: {error:#}");

@@ -148,8 +148,24 @@ pub fn isolated_env(root: &Path) -> Vec<(String, String)> {
     command.get_envs().map(|(name, value)| (text(name), value.map(text).unwrap_or_default())).collect()
 }
 
+/// ALX: a directory under `root` holding this crate's binary under the app's name, for a `PATH`.
+/// The binary itself is `alxa-core`; `alxa` is built by `alx-structures`.
+pub fn app_on_path(root: &Path) -> std::path::PathBuf {
+    let dir = root.join("app-bin");
+    let link = dir.join(format!("alxa{}", std::env::consts::EXE_SUFFIX));
+    if !link.exists() {
+        std::fs::create_dir_all(&dir).unwrap();
+        let binary = env!("CARGO_BIN_EXE_alxa-core");
+        #[cfg(unix)]
+        std::os::unix::fs::symlink(binary, link).unwrap();
+        #[cfg(windows)]
+        std::os::windows::fs::symlink_file(binary, link).unwrap();
+    }
+    dir
+}
+
 pub fn pi(root: &Path, args: &[&str], stdin: Option<&str>) -> Output {
-    let mut command = Command::new(env!("CARGO_BIN_EXE_alxa"));
+    let mut command = Command::new(env!("CARGO_BIN_EXE_alxa-core"));
     let mut child = isolate(&mut command, root)
         .args(args)
         .current_dir(root.join("work"))

@@ -86,6 +86,8 @@ pub struct ExtensionRunner {
     requested_runtime: OnceLock<ExtensionRuntime>,
     /// The mode the session binds later; `config.info` reports it while extensions load.
     load_mode: OnceLock<crate::extension_ui::ExtensionMode>,
+    /// ALX: what the sessions that extensions create are made of.
+    structure: OnceLock<crate::agent_session::Structure>,
     cwd: PathBuf,
     agent_dir: PathBuf,
     pub(crate) registry: RwLock<Registry>,
@@ -200,6 +202,7 @@ impl ExtensionRunner {
                 backend,
                 requested_runtime: OnceLock::new(),
                 load_mode: OnceLock::new(),
+                structure: OnceLock::new(),
                 cwd: cwd.clone(),
                 agent_dir,
                 registry: RwLock::default(),
@@ -277,6 +280,14 @@ impl ExtensionRunner {
 
     pub(crate) fn set_load_mode(&self, mode: crate::extension_ui::ExtensionMode) {
         let _ = self.load_mode.set(mode);
+    }
+
+    pub(crate) fn structure(&self) -> crate::agent_session::Structure {
+        self.structure.get().copied().unwrap_or_default()
+    }
+
+    pub(crate) fn set_structure(&self, structure: crate::agent_session::Structure) {
+        let _ = self.structure.set(structure);
     }
 
     pub(crate) fn set_requested_runtime(&self, runtime: ExtensionRuntime) {

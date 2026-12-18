@@ -90,7 +90,7 @@ pub(crate) async fn create(runner: &Arc<ExtensionRunner>, options: Value) -> Res
     }
     let services =
         AgentSessionServices { cwd, agent_dir, settings, model_runtime, resource_loader, diagnostics: Vec::new() };
-    let mut create = CreateAgentSessionOptions::new(services, manager);
+    let mut create = CreateAgentSessionOptions::with_structure(services, manager, runner.structure());
     create.extensions = hosted.as_ref().map(|hosted| hosted.0.clone());
     let custom_tools = custom_tools
         .into_iter()

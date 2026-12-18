@@ -106,7 +106,7 @@ export default function (pi) {{
 "#
     );
     std::fs::write(&extension, source).unwrap();
-    let mut command = Command::new(env!("CARGO_BIN_EXE_alxa"));
+    let mut command = Command::new(env!("CARGO_BIN_EXE_alxa-core"));
     crate::cli_support::isolate(command.as_std_mut(), root.path());
     let args = ["--mode", "rpc", "--no-session", "--model", "mock-model", "-e", &extension.display().to_string()];
     command.args(args).current_dir(root.path().join("work")).kill_on_drop(true);

@@ -119,11 +119,11 @@ impl Checkpointer for FileCheckpoints {
 impl AgentSession {
     /// Replace the checkpoints of this session, or remove them with `None`.
     pub fn set_checkpointer(&self, checkpointer: Option<Arc<dyn Checkpointer>>) {
-        *lock(&self.checkpointer) = checkpointer;
+        lock(&self.pieces).checkpointer = checkpointer;
     }
 
     /// What records and rewinds this session, if anything.
     pub fn checkpointer(&self) -> Option<Arc<dyn Checkpointer>> {
-        lock(&self.checkpointer).clone()
+        lock(&self.pieces).checkpointer.clone()
     }
 }

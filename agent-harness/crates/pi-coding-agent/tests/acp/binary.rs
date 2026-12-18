@@ -13,7 +13,7 @@ use crate::cli_support::{mock_server, setup, text_body, tool_call_body};
 
 /// `pi` with only the environment the test chooses, so ambient API keys stay out.
 fn pi(root: &Path, args: &[&str]) -> Command {
-    let mut command = Command::new(env!("CARGO_BIN_EXE_alxa"));
+    let mut command = Command::new(env!("CARGO_BIN_EXE_alxa-core"));
     command
         .args(args)
         .current_dir(root.join("work"))

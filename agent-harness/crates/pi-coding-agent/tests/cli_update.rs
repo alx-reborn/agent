@@ -39,7 +39,7 @@ async fn run(executable: PathBuf, root: &Path, args: &[&str], envs: &[(&str, Str
 }
 
 fn pi_binary() -> PathBuf {
-    PathBuf::from(env!("CARGO_BIN_EXE_alxa"))
+    PathBuf::from(env!("CARGO_BIN_EXE_alxa-core"))
 }
 
 fn text(bytes: &[u8]) -> String {

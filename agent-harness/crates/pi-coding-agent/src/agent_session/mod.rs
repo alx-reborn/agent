@@ -74,7 +74,7 @@ pub use self::model::ModelCycleResult;
 pub use self::model_runtime::{ModelRuntime, ModelRuntimeOptions};
 pub use self::model_socket::{ModelRange, SessionUsage, UsageMeter};
 pub use self::persistence_socket::{Persistence, SessionFiles};
-pub use self::pieces::Pieces;
+pub use self::pieces::{Pieces, Structure};
 pub use self::prompt::{BranchPrompt, PromptDisposition, PromptOptions, StreamingBehavior};
 pub use self::run_limits::{RUN_LIMIT_EXIT_CODE, RunLimitKind, RunLimitStop, RunLimits};
 pub use self::runtime::{
@@ -189,14 +189,12 @@ pub struct AgentSession {
     warmer_host: Arc<cache::SessionWarmerHost>,
     pub(crate) extensions: extension_host::ExtensionState,
     run_limits: run_limits::RunLimitState,
-    /// ALX: what compacts this session; `None` disables compaction.
-    compactor: Mutex<Option<Arc<dyn Compactor>>>,
     /// The extensions provider request hooks reach; shared with `stream_fn`.
     request_hooks: RequestHooksSlot,
-    /// ALX: what records and rewinds for `/undo`; `None` records nothing.
-    checkpointer: Mutex<Option<Arc<dyn Checkpointer>>>,
-    /// ALX: the other sockets of this session.
+    /// ALX: the sockets of this session.
     pieces: Mutex<Pieces>,
+    /// ALX: what the child sessions of this one are built from.
+    structure: Structure,
     /// The last [`Self::context_usage`] and what it depends on (pi-rust): native extensions read
     /// it with every event.
     context_usage_cache: Mutex<Option<(tree::UsageKey, Option<crate::compaction::ContextUsage>)>>,

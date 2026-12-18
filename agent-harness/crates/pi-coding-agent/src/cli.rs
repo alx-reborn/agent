@@ -71,6 +71,8 @@ pub struct Args {
     /// `--fork`: session file or id to fork into a new session (session stream).
     pub fork: Option<String>,
     pub session_dir: Option<String>,
+    /// ALX: `--structure`: the name of the structure sessions are built from.
+    pub structure: Option<String>,
     /// `--models`: patterns for the model cycling scope.
     pub models: Option<Vec<String>>,
     pub tools: Option<Vec<String>>,
@@ -218,6 +220,7 @@ pub fn parse_args(raw: &[String]) -> Args {
             "--session-id" => args.session_id = value(&mut index, arg, &mut args.errors),
             "--fork" => args.fork = value(&mut index, arg, &mut args.errors),
             "--session-dir" => args.session_dir = value(&mut index, arg, &mut args.errors),
+            "--structure" => args.structure = value(&mut index, arg, &mut args.errors),
             "--models" => args.models = value(&mut index, arg, &mut args.errors).map(|list| split_list(&list)),
             "-nt" | "--no-tools" => args.no_tools = true,
             "-nbt" | "--no-builtin-tools" => args.no_builtin_tools = true,

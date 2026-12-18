@@ -13,7 +13,7 @@ use pi_ai::env::EnvLookup;
 
 use crate::agent_session::{
     AgentSessionRuntime, CreateAgentSessionOptions, CreateServicesOptions, McpSessionOptions, NoTools, ResourceOptions,
-    RuntimeDiagnostic, RuntimeFactory, RuntimeParts, RuntimeTarget, TrustPromptFn, create_agent_session,
+    RuntimeDiagnostic, RuntimeFactory, RuntimeParts, RuntimeTarget, Structure, TrustPromptFn, create_agent_session,
     create_agent_session_services, lock,
 };
 use crate::cli::Args;
@@ -90,6 +90,9 @@ pub struct AppOptions {
     pub output_schema: Option<crate::output_schema::OutputSchema>,
     /// `--extension-runtime` (pi-rust); `None` reads `PI_EXTENSION_RUNTIME`, then settings.
     pub extension_runtime: Option<crate::settings::schema::ExtensionRuntime>,
+    /// ALX: what every session the runtime creates, and their child sessions, is made of
+    /// (`--structure`).
+    pub structure: Structure,
 }
 
 fn resolve_cli_paths(cwd: &Path, paths: &[String]) -> Vec<String> {
@@ -280,7 +283,7 @@ async fn create_runtime_parts(
             )),
         }
     }
-    let mut create = CreateAgentSessionOptions::new(services, target.session_manager);
+    let mut create = CreateAgentSessionOptions::with_structure(services, target.session_manager, options.structure);
     create.model = choice.model;
     create.thinking_level = choice.thinking;
     create.fast = options.fast.then_some(true);

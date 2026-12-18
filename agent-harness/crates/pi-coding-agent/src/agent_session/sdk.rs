@@ -63,10 +63,21 @@ pub struct CreateAgentSessionOptions {
     pub run_limits: super::RunLimits,
     /// ALX: what the session is made of; the default is pi-rust.
     pub pieces: super::Pieces,
+    /// ALX: what its child sessions are built from.
+    pub structure: super::Structure,
 }
 
 impl CreateAgentSessionOptions {
     pub fn new(services: AgentSessionServices, session_manager: SessionManager) -> Self {
+        Self::with_structure(services, session_manager, super::Structure::default())
+    }
+
+    /// ALX: [`Self::new`] with the pieces of `structure`, which child sessions get too.
+    pub fn with_structure(
+        services: AgentSessionServices,
+        session_manager: SessionManager,
+        structure: super::Structure,
+    ) -> Self {
         Self {
             services,
             session_manager,
@@ -84,7 +95,8 @@ impl CreateAgentSessionOptions {
             session_start_event: None,
             tool_options: None,
             run_limits: super::RunLimits::default(),
-            pieces: super::Pieces::default(),
+            pieces: structure.pieces(),
+            structure,
         }
     }
 }
@@ -248,6 +260,7 @@ pub async fn create_agent_session(mut options: CreateAgentSessionOptions) -> any
         state.fast = options.fast.unwrap_or_else(|| settings.fast_mode());
         state.messages = existing.messages;
     });
+    agent.set_agent_loop(options.pieces.agent_loop.clone());
     agent.set_queue_modes(settings.steering_mode(), settings.follow_up_mode());
     let request_hooks = super::RequestHooksSlot::default();
     let stream_fn =
@@ -287,9 +300,8 @@ pub async fn create_agent_session(mut options: CreateAgentSessionOptions) -> any
             extensions: Default::default(),
             run_limits: super::run_limits::RunLimitState::new(options.run_limits),
             request_hooks,
-            compactor: Mutex::new(Some(Arc::new(super::DefaultCompactor))),
-            checkpointer: Mutex::new(Some(Arc::new(super::FileCheckpoints::default()))),
             pieces: Mutex::new(options.pieces),
+            structure: options.structure,
             context_usage_cache: Default::default(),
             weak: weak.clone(),
         }

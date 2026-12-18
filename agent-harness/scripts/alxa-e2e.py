@@ -6,7 +6,7 @@ the built `alxa` binary: a prompt whose tool call writes a file, a follow-up in 
 and a resume of that session in a new process. What the model was sent is checked from the server's
 own log.
 
-    cargo build -p pi-coding-agent --bin alxa
+    cargo build -p alx-structures --bin alxa
     python3 scripts/alxa-e2e.py <target dir>/debug/alxa
 """
 

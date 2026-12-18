@@ -279,6 +279,7 @@ pub async fn harness(setup: Setup) -> Harness {
         flag_values,
         runtime: setup.runtime,
         mode: Some(setup.mode),
+        structure: Default::default(),
     };
     let loaded = load_extensions(&services, &options).await;
     let runner = loaded.runner.expect("extensions loaded");

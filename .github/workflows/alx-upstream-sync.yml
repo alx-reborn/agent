@@ -78,7 +78,7 @@ jobs:
         if: env.NEW != '' && steps.apply.outputs.conflict != 'true'
         working-directory: agent-harness
         run: |
-          cargo build --release -p pi-coding-agent --bin alxa
+          cargo build --release -p alx-structures --bin alxa
           cargo nextest run --workspace --profile fast
           cd ..
           git add -A

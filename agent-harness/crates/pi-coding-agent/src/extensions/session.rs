@@ -12,7 +12,7 @@ use super::loader::{self, LoadEntry};
 use super::registry::Registry;
 use super::runner::{ExtensionError, ExtensionRunner};
 use super::tool::ExtensionTool;
-use crate::agent_session::{AgentSessionServices, RuntimeDiagnostic, ToolSource, lock};
+use crate::agent_session::{AgentSessionServices, RuntimeDiagnostic, Structure, ToolSource, lock};
 
 /// What [`load_extensions`] loads besides the resources list.
 #[derive(Clone, Default)]
@@ -27,6 +27,8 @@ pub struct LoadOptions {
     pub runtime: Option<super::backend::ExtensionRuntime>,
     /// The mode the session binds the extensions in, when known before they load.
     pub mode: Option<crate::extension_ui::ExtensionMode>,
+    /// ALX: what the sessions that extensions create are made of.
+    pub structure: Structure,
 }
 
 #[derive(Default)]
@@ -57,6 +59,7 @@ pub async fn load_extensions(services: &AgentSessionServices, options: &LoadOpti
     if let Some(mode) = options.mode {
         runner.set_load_mode(mode);
     }
+    runner.set_structure(options.structure);
     runner.load_inline(&options.inline).await;
     runner.load_entries(&entries).await;
     for (name, value) in &options.flag_values {

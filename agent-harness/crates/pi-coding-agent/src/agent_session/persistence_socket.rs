@@ -5,6 +5,7 @@
 //!
 //! The file format and the listing of sessions are [`SessionManager`]'s and not part of this.
 
+use super::{AgentSession, lock};
 use crate::session::SessionManager;
 
 pub trait Persistence: Send + Sync {
@@ -18,5 +19,13 @@ pub struct SessionFiles;
 impl Persistence for SessionFiles {
     fn open(&self, manager: SessionManager) -> anyhow::Result<SessionManager> {
         Ok(manager)
+    }
+}
+
+impl AgentSession {
+    /// False when this session has no persistence: then nothing else may write a session file
+    /// for it either.
+    pub(crate) fn has_persistence(&self) -> bool {
+        lock(&self.pieces).persistence.is_some()
     }
 }

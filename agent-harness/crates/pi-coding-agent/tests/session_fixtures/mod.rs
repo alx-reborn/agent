@@ -142,7 +142,7 @@ impl Root {
 
     /// `pi <args>` in `work/`, in UTC, with stdin closed.
     pub fn pi(&self, args: &[&str]) -> Output {
-        let mut command = Command::new(env!("CARGO_BIN_EXE_alxa"));
+        let mut command = Command::new(env!("CARGO_BIN_EXE_alxa-core"));
         isolate(&mut command, self.dir.path())
             .args(args)
             .current_dir(self.dir.path().join("work"))
