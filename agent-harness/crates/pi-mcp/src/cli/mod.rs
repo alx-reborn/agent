@@ -56,7 +56,7 @@ Options for add:
                           Client name sent when registering with the OAuth server
   --exposure <mode>       codemode (default), deferred, direct, or hidden
   --lifecycle <when>      eager (default) connects when a session starts; lazy connects
-                          on first use and registers the tools pi saved earlier
+                          on first use and registers the tools alxa saved earlier
   --description <text>    What the server offers, shown in the system prompt
 
 Other options:

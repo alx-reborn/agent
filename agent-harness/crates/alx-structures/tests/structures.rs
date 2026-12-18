@@ -627,3 +627,44 @@ fn resume_without_a_terminal_is_an_error() {
     assert_eq!(output.status.code(), Some(1), "{stderr}");
     assert!(stderr.contains("needs a terminal"), "{stderr}");
 }
+
+/// Whether `text` names the program `pi`, as a word.
+fn names_pi(text: &str) -> bool {
+    text.split(|c: char| !(c.is_alphanumeric() || c == '_' || c == '-')).any(|word| word == "pi" || word == "Pi")
+}
+
+#[tokio::test]
+async fn the_binary_calls_itself_alxa() {
+    let world = World::new();
+    for args in [
+        &["extensions", "--help"][..],
+        &["auth", "--help"],
+        &["usage", "--help"],
+        &["mcp", "--help"],
+        &["update", "--help"],
+        &["--help"],
+    ] {
+        let output = alxa(&world, args);
+        let text = String::from_utf8_lossy(&output.stdout).replace("[source|self|pi]", "").replace("update pi", "");
+        assert!(!text.is_empty() && !names_pi(&text), "{args:?}: {text}");
+    }
+
+    let mut acp = Acp::start(&world, "default");
+    let initialized = acp.call("initialize", json!({"protocolVersion": 1}));
+    let result = &initialized["result"];
+    assert_eq!(result["agentInfo"]["name"], "alxa");
+    assert_eq!(result["agentInfo"]["title"], "alxa");
+    let method = &result["authMethods"][0];
+    assert!(!names_pi(method["name"].as_str().unwrap()) && !names_pi(method["description"].as_str().unwrap()));
+    let id = acp.new_session();
+    acp.prompt(&id);
+    let export = json!({"sessionId": id, "prompt": [{"type": "text", "text": "/export"}]});
+    acp.call("session/prompt", export);
+    let changelog = json!({"sessionId": id, "prompt": [{"type": "text", "text": "/changelog"}]});
+    acp.call("session/prompt", changelog);
+    acp.lines.end();
+    assert!(world.cwd.join(format!("alxa-session-{id}.html")).exists());
+
+    let changelog = pi_coding_agent::headless_commands::changelog_text();
+    assert!(changelog.contains("alx-reborn/agent/releases") && !changelog.contains("yannelli"), "{changelog}");
+}

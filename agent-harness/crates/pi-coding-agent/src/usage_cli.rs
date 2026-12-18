@@ -11,7 +11,7 @@ use crate::cli::CommandOutput;
 use crate::config::auth_path;
 
 const BAR_CELLS: usize = 10;
-pub const USAGE_HELP: &str = "Usage: pi usage [provider] [--json]
+pub const USAGE_HELP: &str = "Usage: alxa usage [provider] [--json]
 
 Show the subscription limits (5-hour, weekly, billing cycle) of the providers you are logged in to:
 anthropic, openai-codex, cursor, xai (SuperGrok and Grok Build), and google-antigravity.";

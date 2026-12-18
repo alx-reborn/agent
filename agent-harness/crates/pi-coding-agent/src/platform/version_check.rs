@@ -188,7 +188,7 @@ mod tests {
         let latest = check_for_new_pi_version("1.2.2", &options, false).await.unwrap();
         assert_eq!(latest, LatestPiRelease { version: "1.2.3".into(), package_name: None, note: None });
         let request = &server.requests()[0];
-        assert!(request.header("user-agent").unwrap().starts_with("pi/1.2.3 "));
+        assert!(request.header("user-agent").unwrap().starts_with("alxa/1.2.3 "));
         assert_eq!(request.header("accept"), Some("application/vnd.github+json"));
         assert_eq!(request.path(), PATH);
         assert_eq!(request.header("authorization"), None);

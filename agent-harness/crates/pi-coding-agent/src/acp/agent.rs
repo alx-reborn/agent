@@ -36,6 +36,7 @@ use super::startup::{StartupInfoInput, build_startup_info, update_notice};
 use super::store::{SessionStore, start_missing_session_file};
 use crate::agent_session::lock;
 use crate::platform::version_check::LatestPiRelease;
+use crate::resources::brand::APP_NAME;
 use crate::session::ids::uuid_v4;
 
 const PAGE_SIZE: usize = 50;
@@ -252,7 +253,7 @@ impl AcpAgent {
             .session_capabilities(sessions);
         let meta = json!({"piAcp": {"exactMcpPreapproval": true}});
         InitializeResponse::new(ProtocolVersion::V1)
-            .agent_info(Implementation::new("pi", self.options.version.clone()).title("pi"))
+            .agent_info(Implementation::new(APP_NAME, self.options.version.clone()).title(APP_NAME))
             .auth_methods(auth_methods(supports_meta, &self.options.terminal_launch))
             .agent_capabilities(capabilities)
             .meta(meta.as_object().cloned())

@@ -75,11 +75,11 @@ pub fn export_blocker(session_file: Option<&Path>, message_count: u64) -> Option
     }
 }
 
-/// `pi-session-<id>.html`, with characters other than ASCII letters, digits, `_`, and `-` as `_`.
+/// `alxa-session-<id>.html`, with characters other than ASCII letters, digits, `_`, and `-` as `_`.
 pub fn export_file_name(session_id: &str) -> String {
     let safe_id: String =
         session_id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '_' || c == '-' { c } else { '_' }).collect();
-    format!("pi-session-{safe_id}.html")
+    format!("{}-session-{safe_id}.html", crate::resources::brand::APP_NAME)
 }
 
 /// Run `/session`, `/changelog`, `/export`, or `/name` on `session`; `None` for another name.

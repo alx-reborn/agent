@@ -1,10 +1,9 @@
 //! Retrying fetch for idempotent management requests such as version checks, catalogs, and
-//! downloads (upstream `utils/management-http.ts`), plus the pi user agent.
+//! downloads (upstream `utils/management-http.ts`), plus the `User-Agent`.
 
 use std::fmt;
 use std::time::Duration;
 
-use pi_ai::{ClientIdentity, UserAgentMode};
 use tokio::time::Instant;
 use tokio_util::sync::CancellationToken;
 
@@ -13,14 +12,9 @@ pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 const RETRYABLE_STATUS_CODES: [u16; 7] = [408, 425, 429, 500, 502, 503, 504];
 
-/// pi's `User-Agent` for its own network requests; the same detailed form pi-ai sends to providers.
+/// The `User-Agent` for this program's own network requests; the detailed form providers get.
 pub fn pi_user_agent(version: &str) -> String {
-    let identity = ClientIdentity {
-        user_agent: Some(UserAgentMode::Detailed),
-        version: Some(version.into()),
-        ..ClientIdentity::default()
-    };
-    pi_ai::format_user_agent(Some(&identity))
+    pi_ai::detailed_user_agent(crate::resources::brand::APP_NAME, version)
 }
 
 #[derive(Clone, Debug)]
@@ -161,7 +155,7 @@ mod tests {
     #[test]
     fn user_agent_names_version_and_platform() {
         let agent = pi_user_agent("1.2.3");
-        assert!(agent.starts_with("pi/1.2.3 ("), "{agent}");
+        assert!(agent.starts_with("alxa/1.2.3 ("), "{agent}");
         assert!(agent.contains("; rust; "), "{agent}");
     }
 

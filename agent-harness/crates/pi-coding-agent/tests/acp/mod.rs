@@ -115,7 +115,7 @@ async fn drives_sessions_over_acp_with_the_faux_provider() {
     let created = client.request("session/new", json!({"cwd": work, "mcpServers": []})).await;
     let session_id = created["result"]["sessionId"].as_str().expect("session id").to_string();
     assert_eq!(created["result"]["models"]["currentModelId"], "local/tiny");
-    assert!(created["result"]["_meta"]["piAcp"]["startupInfo"].as_str().unwrap().starts_with("pi v9.9.9"));
+    assert!(created["result"]["_meta"]["piAcp"]["startupInfo"].as_str().unwrap().starts_with("alxa v9.9.9"));
     let meta = &created["result"]["models"]["availableModels"][0]["_meta"];
     let efforts: Vec<&Value> =
         meta["reasoningEfforts"].as_array().unwrap().iter().map(|effort| &effort["id"]).collect();

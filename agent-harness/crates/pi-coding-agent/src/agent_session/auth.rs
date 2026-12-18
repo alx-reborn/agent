@@ -10,8 +10,8 @@ use pi_ai::auth::{AuthOverrides, Credential, ModelAuth, ProviderEnv};
 use pi_ai::http::{HttpSettings, configure_http};
 use pi_ai::identity::opencode_session_header;
 use pi_ai::{
-    ClientIdentity, Model, StopReason, StreamOptions, ThinkingBudgets, ThinkingLevel, UPSTREAM_PI_VERSION,
-    UserAgentMode, detailed_user_agent, error_stream, event_channel,
+    ClientIdentity, Model, StopReason, StreamOptions, ThinkingBudgets, ThinkingLevel, UserAgentMode,
+    detailed_user_agent, error_stream, event_channel,
 };
 
 use super::model_runtime::ModelRuntime;
@@ -96,9 +96,10 @@ mod kimi_tests;
 /// pi-rust at its own version. ALX sends no attribution headers.
 pub fn client_identity(settings: &SettingsManager) -> ClientIdentity {
     match settings.provider_identity() {
+        // ALX: the default identity is this program's, not pi's.
         ProviderIdentity::Pi => ClientIdentity {
-            user_agent: Some(UserAgentMode::Detailed),
-            version: Some(UPSTREAM_PI_VERSION.to_string()),
+            user_agent: Some(UserAgentMode::Custom(detailed_user_agent(crate::resources::brand::APP_NAME, VERSION))),
+            version: Some(VERSION.to_string()),
             attribution: Some(None),
         },
         ProviderIdentity::PiRust => ClientIdentity {

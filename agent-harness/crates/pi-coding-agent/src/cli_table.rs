@@ -255,7 +255,7 @@ pub const CLI_COMMANDS: &[CliCommand] = &[
     command("uninstall", "<source> [-l]", "Alias for remove", PACKAGE),
     command(
         "update",
-        "[source|self|pi]",
+        "[source|self]",
         "Update extensions or model catalogs",
         &[
             "self",

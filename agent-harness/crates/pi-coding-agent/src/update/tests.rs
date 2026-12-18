@@ -40,7 +40,7 @@ async fn release_server(tag: &'static str, binary: &'static [u8], corrupt: bool)
         let base = base.lock().unwrap().clone();
         match request.path() {
             "/repos/yannelli/pi-rust/releases/latest" => {
-                assert!(request.header("user-agent").unwrap().starts_with("pi/"));
+                assert!(request.header("user-agent").unwrap().starts_with("alxa/"));
                 assert_eq!(request.header("accept"), Some("application/vnd.github+json"));
                 TestReply::json(&json!({"tag_name": tag, "prerelease": false, "body": "## Notes", "assets": [
                     {"name": name, "browser_download_url": format!("{base}/download/{name}"), "size": archive.len()},

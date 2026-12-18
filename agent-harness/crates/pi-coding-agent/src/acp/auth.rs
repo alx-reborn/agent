@@ -6,6 +6,8 @@ use std::collections::HashMap;
 use super::schema::{AuthMethod, AuthMethodTerminal};
 use serde_json::{Map, Value, json};
 
+use crate::resources::brand::APP_NAME;
+
 pub const PI_SETUP_METHOD_ID: &str = "pi_terminal_login";
 pub const TERMINAL_LOGIN_FLAG: &str = "--terminal-login";
 
@@ -29,13 +31,13 @@ pub fn default_launch() -> TerminalLaunch {
 /// The advertised methods: the registry `type: terminal` shape, plus Zed's
 /// `_meta["terminal-auth"]` launch spec when the client supports it.
 pub fn auth_methods(supports_terminal_auth_meta: bool, launch: &TerminalLaunch) -> Vec<AuthMethod> {
-    let mut method = AuthMethodTerminal::new(PI_SETUP_METHOD_ID, "Launch pi in the terminal")
-        .description("Start pi in an interactive terminal to configure API keys or login")
+    let mut method = AuthMethodTerminal::new(PI_SETUP_METHOD_ID, format!("Launch {APP_NAME} in the terminal"))
+        .description(format!("Start {APP_NAME} in an interactive terminal to configure API keys or login"))
         .args(vec![TERMINAL_LOGIN_FLAG.into()])
         .env(HashMap::new());
     if supports_terminal_auth_meta {
         let mut meta = Map::new();
-        let spec = json!({"command": launch.command, "args": launch.args, "label": "Launch pi"});
+        let spec = json!({"command": launch.command, "args": launch.args, "label": format!("Launch {APP_NAME}")});
         meta.insert("terminal-auth".into(), spec);
         method = method.meta(meta);
     }

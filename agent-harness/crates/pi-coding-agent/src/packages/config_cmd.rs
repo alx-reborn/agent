@@ -70,7 +70,7 @@ pub fn render_config_text(editor: &ConfigEditor) -> String {
 }
 
 fn extensions_help() -> &'static str {
-    "Usage:\n  pi extensions list [-l]\n  pi extensions search [query]\n  pi extensions info <name>\n  pi extensions install <marketplace:name|npm:package|git:url|path> [-l]\n  pi extensions remove <source> [-l]\n  pi extensions enable <name-or-path> [-l]\n  pi extensions disable <name-or-path> [-l]\n\nLists built-in and installed extensions, including disabled ones.\nSearch the marketplace for native Rust extensions.\nUse pi config for the resource configuration TUI. Restart Pi or run /reload after changes.\n"
+    "Usage:\n  alxa extensions list [-l]\n  alxa extensions search [query]\n  alxa extensions info <name>\n  alxa extensions install <marketplace:name|npm:package|git:url|path> [-l]\n  alxa extensions remove <source> [-l]\n  alxa extensions enable <name-or-path> [-l]\n  alxa extensions disable <name-or-path> [-l]\n\nLists built-in and installed extensions, including disabled ones.\nSearch the marketplace for native Rust extensions.\nUse alxa config for the resource configuration TUI. Restart alxa or run /reload after changes.\n"
 }
 
 fn render_extensions(editor: &ConfigEditor) -> String {

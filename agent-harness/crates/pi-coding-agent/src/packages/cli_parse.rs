@@ -26,7 +26,7 @@ impl Command {
             Self::Install => format!("{APP_NAME} install <source> [-l] [--approve|--no-approve]"),
             Self::Remove => format!("{APP_NAME} remove <source> [-l] [--approve|--no-approve]"),
             Self::Update => format!(
-                "{APP_NAME} update [source|self|pi] [--self|--extensions|--models|--all] [--extension <source>] [--approve|--no-approve] [--force]"
+                "{APP_NAME} update [source|self] [--self|--extensions|--models|--all] [--extension <source>] [--approve|--no-approve] [--force]"
             ),
             Self::List => format!("{APP_NAME} list [--approve|--no-approve]"),
         }

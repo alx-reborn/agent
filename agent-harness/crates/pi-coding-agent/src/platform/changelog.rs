@@ -1,12 +1,13 @@
 //! Changelog parsing, the "What's New" startup view, `/changelog`, and the condensed notice for
-//! `collapseChangelog` (upstream `utils/changelog.ts`). The source is this repository's
-//! CHANGELOG.md, embedded at build time.
+//! `collapseChangelog` (upstream `utils/changelog.ts`).
 
 use std::sync::LazyLock;
 
 use regex::Regex;
 
-pub const EMBEDDED_CHANGELOG: &str = include_str!("../../../../CHANGELOG.md");
+/// ALX: one entry per version that points at ALX's release notes; CHANGELOG.md is pi-rust's.
+pub const EMBEDDED_CHANGELOG: &str =
+    concat!("## [", env!("CARGO_PKG_VERSION"), "]\n\nRelease notes: https://github.com/alx-reborn/agent/releases");
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ChangelogEntry {

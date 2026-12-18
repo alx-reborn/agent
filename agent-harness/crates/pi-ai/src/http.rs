@@ -133,7 +133,7 @@ fn build_client(env: Arc<BTreeMap<String, String>>, redirects: Policy) -> reqwes
     let settings = http_settings();
     let proxy = reqwest::Proxy::custom(move |url| resolve_proxy_url(url.as_str(), &env).ok().flatten());
     let mut builder = reqwest::Client::builder()
-        .user_agent(concat!("pi-rust/", env!("CARGO_PKG_VERSION")))
+        .user_agent(concat!("alxa/", env!("CARGO_PKG_VERSION")))
         .redirect(redirects)
         .proxy(proxy)
         .pool_idle_timeout(Duration::from_secs(90))

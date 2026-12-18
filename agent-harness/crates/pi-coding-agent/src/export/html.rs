@@ -13,7 +13,7 @@ use super::session_file::SessionSnapshot;
 use super::theme::ExportTheme;
 use super::tool_renderer::{RenderedTools, ToolHtmlRenderer, pre_render_custom_tools};
 
-pub const APP_NAME: &str = "pi";
+pub use crate::resources::brand::APP_NAME;
 
 const TEMPLATE_HTML: &str = include_str!("assets/template.html");
 const TEMPLATE_CSS: &str = include_str!("assets/template.css");
@@ -158,7 +158,7 @@ pub(crate) fn strip_sgr(text: &str) -> String {
     out
 }
 
-/// `pi-session-<session file name without .jsonl>.html`, relative to the process directory.
+/// `alxa-session-<session file name without .jsonl>.html`, relative to the process directory.
 pub fn default_html_output_path(session_file: &Path) -> PathBuf {
     let name = session_file.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default();
     let stem = name.strip_suffix(".jsonl").filter(|stem| !stem.is_empty()).unwrap_or(&name);

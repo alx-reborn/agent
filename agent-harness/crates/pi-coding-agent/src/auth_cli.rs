@@ -1,4 +1,4 @@
-//! `pi auth check|print-api-key|print-bearer-token` (upstream `cli/auth-command.ts`,
+//! `alxa auth check|print-api-key|print-bearer-token` (upstream `cli/auth-command.ts`,
 //! `cli/auth-check.ts`, and `cli/credential-print.ts`).
 
 use std::collections::HashMap;
@@ -22,9 +22,9 @@ use crate::model_resolver::{
 const DEFAULT_BEARER_TOKEN_MIN_EXPIRY_MS: i64 = 30 * 60_000;
 
 pub const AUTH_HELP: &str = "Usage:
-  pi auth print-api-key [--provider <provider>] [--model <model>]
-  pi auth print-bearer-token [--provider <provider>] [--model <model>] [--min-expiry <duration>]
-  pi auth check [--provider <provider>] [--model <model>] [--json] [--credentials] [--no-refresh]
+  alxa auth print-api-key [--provider <provider>] [--model <model>]
+  alxa auth print-bearer-token [--provider <provider>] [--model <model>] [--min-expiry <duration>]
+  alxa auth check [--provider <provider>] [--model <model>] [--json] [--credentials] [--no-refresh]
 
 Auth commands require at least one of --provider or --model. Checks refresh expired OAuth credentials by default; --no-refresh prevents this. --credentials emits the credential, or includes it in JSON output.";
 
@@ -46,16 +46,16 @@ impl AuthCommandKind {
 
     pub fn usage(self) -> &'static str {
         match self {
-            Self::Check => "pi auth check --provider <provider> [--json] [--credentials] [--no-refresh]",
-            Self::ApiKey => "pi auth print-api-key --provider <provider> [--model <model>]",
+            Self::Check => "alxa auth check --provider <provider> [--json] [--credentials] [--no-refresh]",
+            Self::ApiKey => "alxa auth print-api-key --provider <provider> [--model <model>]",
             Self::BearerToken => {
-                "pi auth print-bearer-token --provider <provider> [--model <model>] [--min-expiry <duration>]"
+                "alxa auth print-bearer-token --provider <provider> [--model <model>] [--min-expiry <duration>]"
             }
         }
     }
 }
 
-/// A parsed `pi auth` command; `args` are the remaining flags for [`parse_args`].
+/// A parsed `alxa auth` command; `args` are the remaining flags for [`parse_args`].
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct AuthCommand {
     pub kind: AuthCommandKind,
@@ -112,7 +112,7 @@ pub fn parse_auth_command(args: &[String]) -> Result<Option<AuthCommand>, String
         Some("print-bearer-token") => AuthCommandKind::BearerToken,
         other => {
             return Err(format!(
-                "Unknown auth command \"{}\". Use \"pi auth print-api-key\", \"pi auth print-bearer-token\", or \"pi auth check\".",
+                "Unknown auth command \"{}\". Use \"alxa auth print-api-key\", \"alxa auth print-bearer-token\", or \"alxa auth check\".",
                 other.unwrap_or_default()
             ));
         }
@@ -413,7 +413,7 @@ async fn run_print(
     }
 }
 
-/// Run `pi auth ...`; `None` when `args` is not an auth command.
+/// Run `alxa auth ...`; `None` when `args` is not an auth command.
 pub async fn run_auth_command(args: &[String], agent_dir: &Path, oauth: OAuthLookup) -> Option<AuthOutput> {
     if args.first().map(String::as_str) != Some("auth") {
         return None;
@@ -429,7 +429,7 @@ pub async fn run_auth_command(args: &[String], agent_dir: &Path, oauth: OAuthLoo
     if let Some((name, _)) = parsed.unknown_flags.first() {
         let kind = command.kind;
         let stderr =
-            format!("Unknown option --{name} for \"{}\".\nUse \"pi --help\" or \"{}\".\n", kind.name(), kind.usage());
+            format!("Unknown option --{name} for \"{}\".\nUse \"alxa --help\" or \"{}\".\n", kind.name(), kind.usage());
         return Some(AuthOutput { code: 1, stdout: String::new(), stderr });
     }
     let failure_code = if command.kind == AuthCommandKind::Check { 2 } else { 1 };

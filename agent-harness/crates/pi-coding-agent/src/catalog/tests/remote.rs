@@ -48,7 +48,7 @@ async fn parses_keyed_catalogs_sends_headers_observes_ttl_and_forces() {
     assert_eq!(ids(&publisher.stored().unwrap().models), ["dynamic"]);
     let requests = server.requests();
     assert_eq!(requests.len(), 2);
-    assert!(requests[0].header("user-agent").unwrap().starts_with(&format!("pi/{VERSION} ")));
+    assert!(requests[0].header("user-agent").unwrap().starts_with(&format!("alxa/{VERSION} ")));
     assert_eq!(requests[0].path(), "/api/models/providers/test-provider");
     assert_eq!(requests[0].query("types").as_deref(), Some("chat,image,classifier"));
     assert_eq!(requests[0].header("accept"), Some("application/json"));
