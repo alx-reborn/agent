@@ -36,7 +36,7 @@ async fn applies_the_identity_below_model_and_request_headers() {
     let options =
         StreamOptions { identity: Some(identity), suppressed_headers: vec!["HTTP-Referer".into()], ..options() };
     let request = send(&model, options, false).await;
-    assert_eq!(request.headers["user-agent"], "pi");
+    assert_eq!(request.headers["user-agent"], "alxa");
     assert_eq!(request.headers["x-openrouter-title"], "model-title");
     assert_eq!(request.headers["x-openrouter-categories"], "cli-agent");
     assert!(!request.headers.contains_key("http-referer"));

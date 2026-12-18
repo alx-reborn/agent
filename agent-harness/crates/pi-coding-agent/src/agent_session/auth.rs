@@ -19,7 +19,6 @@ use super::runtime_virtual::RouteOptions;
 use crate::app::{format_no_api_key_found_message, oauth_failed_message};
 use crate::platform::VERSION;
 use crate::settings::SettingsManager;
-use crate::settings::schema::ProviderIdentity;
 use crate::virtual_models::{ModelRouteReason, is_virtual_model};
 
 /// Auth for one request: the model with its resolved base URL, plus key, headers, and env.
@@ -91,22 +90,13 @@ pub async fn request_auth_as(
 #[path = "auth_kimi_tests.rs"]
 mod kimi_tests;
 
-/// How pi's requests identify it to providers (upstream `getClientIdentity`), chosen by the
-/// `providerIdentity` setting: a detailed `User-Agent` of pi at the upstream parity version or of
-/// pi-rust at its own version. ALX sends no attribution headers.
-pub fn client_identity(settings: &SettingsManager) -> ClientIdentity {
-    match settings.provider_identity() {
-        // ALX: the default identity is this program's, not pi's.
-        ProviderIdentity::Pi => ClientIdentity {
-            user_agent: Some(UserAgentMode::Custom(detailed_user_agent(crate::resources::brand::APP_NAME, VERSION))),
-            version: Some(VERSION.to_string()),
-            attribution: Some(None),
-        },
-        ProviderIdentity::PiRust => ClientIdentity {
-            user_agent: Some(UserAgentMode::Custom(detailed_user_agent("pi-rust", VERSION))),
-            version: Some(VERSION.to_string()),
-            attribution: Some(None),
-        },
+/// How requests identify this program to providers: its `User-Agent` and no attribution headers.
+/// ALX: there is one identity, so the `providerIdentity` setting does nothing.
+pub fn client_identity(_settings: &SettingsManager) -> ClientIdentity {
+    ClientIdentity {
+        user_agent: Some(UserAgentMode::Custom(detailed_user_agent(crate::resources::brand::APP_NAME, VERSION))),
+        version: Some(VERSION.to_string()),
+        attribution: Some(None),
     }
 }
 
@@ -301,6 +291,8 @@ mod request_settings_tests {
             let identity = captured_with(&openrouter, settings, &[]).identity;
             assert_eq!(identity.as_ref().and_then(|identity| identity.attribution.clone()), Some(None));
             assert!(attribution_headers(&openrouter, identity.as_ref()).is_empty());
+            let agent = pi_ai::format_user_agent(identity.as_ref());
+            assert!(agent.starts_with(&format!("alxa/{VERSION} (")), "{agent}");
         }
     }
 

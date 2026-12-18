@@ -218,7 +218,7 @@ fn orders_settings_like_upstream_with_and_without_image_support() {
             "steering-mode",
         ]
     );
-    assert_eq!(ids.len(), 43);
+    assert_eq!(ids.len(), 42);
     let network = ids.iter().position(|id| id == "http-idle-timeout").unwrap();
     assert_eq!(
         &ids[network..network + 10],
@@ -239,7 +239,7 @@ fn orders_settings_like_upstream_with_and_without_image_support() {
     let without = SettingsSelector::with_image_support(SettingsConfig::default(), SettingsCallbacks::default(), false);
     let without = self::ids(&without);
     assert_eq!(without[..2], ["autocompact", "auto-resize-images"]);
-    assert_eq!(without.len(), 41);
+    assert_eq!(without.len(), 40);
 }
 
 #[test]
@@ -256,7 +256,7 @@ fn renders_between_borders_and_navigates_with_a_terminal() {
     assert!(screen.contains("→ Auto-compact"), "{screen}");
     assert!(screen.contains("Automatically compact context when it gets too large"), "{screen}");
     assert!(screen.contains("Type to search · Enter/Space to change · Esc to cancel"), "{screen}");
-    assert!(screen.contains("(1/41)"), "{screen}");
+    assert!(screen.contains("(1/40)"), "{screen}");
     harness.send(keys::DOWN);
     let screen = harness.screen();
     assert!(screen.contains("→ Auto-resize images"), "{screen}");
@@ -366,13 +366,7 @@ fn persisting_callbacks_write_settings_and_config_reads_them() {
 
     let mut selector = SettingsSelector::new(config, SettingsCallbacks::persisting(settings.clone()));
     let list = selector.settings_list();
-    for id in [
-        "fullscreen-wheel-scroll-lines",
-        "default-project-trust",
-        "hide-thinking",
-        "editor-padding",
-        "provider-identity",
-    ] {
+    for id in ["fullscreen-wheel-scroll-lines", "default-project-trust", "hide-thinking", "editor-padding"] {
         list.borrow_mut().select_item(id);
         selector.handle_input(keys::ENTER);
     }
@@ -380,7 +374,10 @@ fn persisting_callbacks_write_settings_and_config_reads_them() {
     assert_eq!(settings.default_project_trust(), "ask");
     assert!(settings.hide_thinking_block());
     assert_eq!(settings.editor_padding_x(), 1);
-    assert_eq!(settings.provider_identity(), crate::settings::schema::ProviderIdentity::Pi);
+    // ALX: the program has one identity, so there is nothing to choose.
+    list.borrow_mut().select_item("provider-identity");
+    selector.handle_input(keys::ENTER);
+    assert_eq!(settings.provider_identity(), crate::settings::schema::ProviderIdentity::PiRust);
     let invalid = SettingsManager::in_memory(json!({"sessionShareDestination": "dropbox", "sessionShareViewer": "x"}));
     assert_eq!(invalid.session_share_destination(), crate::settings::schema::SessionShareDestination::Auto);
     assert_eq!(invalid.session_share_viewer(), crate::settings::schema::SessionShareViewer::PiDev);

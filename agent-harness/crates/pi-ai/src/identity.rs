@@ -1,6 +1,6 @@
 //! How requests identify the calling app to providers (upstream `utils/identity.ts`): the `User-Agent` and the
 //! provider attribution headers. pi-ai sends a detailed `User-Agent` and no attribution unless asked to.
-//! The default `User-Agent` reports pi at [`UPSTREAM_PI_VERSION`], the upstream version this port has parity with.
+//! The default `User-Agent` is `alxa` at [`PI_AI_VERSION`].
 
 use reqwest::Url;
 use serde::{Deserialize, Deserializer, Serialize};
@@ -90,7 +90,7 @@ pub fn pi_rust_attribution() -> ClientAttribution {
 }
 
 /// How pi-ai identifies the calling app to providers. Unset fields use pi-ai's defaults: a detailed `User-Agent`
-/// with [`UPSTREAM_PI_VERSION`] and no attribution headers. Plain JSON, so it can be persisted.
+/// `alxa/`[`PI_AI_VERSION`] and no attribution headers. Plain JSON, so it can be persisted.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ClientIdentity {
@@ -100,7 +100,7 @@ pub struct ClientIdentity {
     /// Provider attribution. `None` (absent) keeps the merged value; `Some(None)` (JSON `null`) turns it off.
     #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "present")]
     pub attribution: Option<Option<ClientAttribution>>,
-    /// Version in the detailed `User-Agent`. Default: [`UPSTREAM_PI_VERSION`].
+    /// Version in the detailed `User-Agent`. Default: [`PI_AI_VERSION`].
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub version: Option<String>,
 }
@@ -152,7 +152,7 @@ pub fn merge_client_identity<'a>(
 
 /// The version in the detailed `User-Agent`.
 pub fn client_version(identity: Option<&ClientIdentity>) -> &str {
-    identity.and_then(|identity| identity.version.as_deref()).unwrap_or(UPSTREAM_PI_VERSION)
+    identity.and_then(|identity| identity.version.as_deref()).unwrap_or(PI_AI_VERSION)
 }
 
 fn node_platform() -> &'static str {
@@ -181,8 +181,8 @@ pub fn detailed_user_agent(name: &str, version: &str) -> String {
 pub fn format_user_agent(identity: Option<&ClientIdentity>) -> String {
     match identity.and_then(|identity| identity.user_agent.as_ref()).unwrap_or(&UserAgentMode::Detailed) {
         UserAgentMode::Custom(custom) => custom.clone(),
-        UserAgentMode::Short => "pi".into(),
-        UserAgentMode::Detailed => detailed_user_agent("pi", client_version(identity)),
+        UserAgentMode::Short => "alxa".into(),
+        UserAgentMode::Detailed => detailed_user_agent("alxa", client_version(identity)),
     }
 }
 

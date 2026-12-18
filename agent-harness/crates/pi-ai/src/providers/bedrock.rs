@@ -166,8 +166,8 @@ async fn resolve_auth(options: &StreamOptions, target: &Target) -> Result<Auth, 
 fn bedrock_user_agent(identity: Option<&ClientIdentity>) -> String {
     match identity.and_then(|identity| identity.user_agent.as_ref()) {
         Some(UserAgentMode::Custom(custom)) => custom.clone(),
-        Some(UserAgentMode::Short) => "pi".into(),
-        _ => format!("pi/{}", client_version(identity)),
+        Some(UserAgentMode::Short) => "alxa".into(),
+        _ => format!("alxa/{}", client_version(identity)),
     }
 }
 

@@ -31,18 +31,19 @@ fn reports_the_upstream_version_of_the_parity_record() {
     let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../docs/parity/upstream.json");
     let record: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
     assert_eq!(record["syncedVersion"].as_str(), Some(UPSTREAM_PI_VERSION));
-    assert_eq!(client_version(None), UPSTREAM_PI_VERSION);
+    // ALX: requests name this program and its version, not the upstream one.
+    assert_eq!(client_version(None), PI_AI_VERSION);
 }
 
 #[test]
 fn formats_user_agents() {
     let (platform, arch) = (node_platform(), node_arch());
-    assert_eq!(format_user_agent(None), format!("pi/{UPSTREAM_PI_VERSION} ({platform}; rust; {arch})"));
+    assert_eq!(format_user_agent(None), format!("alxa/{PI_AI_VERSION} ({platform}; rust; {arch})"));
     assert_eq!(detailed_user_agent("pi-rust", "0.9.0"), format!("pi-rust/0.9.0 ({platform}; rust; {arch})"));
     let versioned = ClientIdentity { version: Some("9.9.9".into()), ..ClientIdentity::default() };
-    assert_eq!(format_user_agent(Some(&versioned)), format!("pi/9.9.9 ({platform}; rust; {arch})"));
+    assert_eq!(format_user_agent(Some(&versioned)), format!("alxa/9.9.9 ({platform}; rust; {arch})"));
     let short = ClientIdentity { user_agent: Some(UserAgentMode::Short), ..versioned };
-    assert_eq!(format_user_agent(Some(&short)), "pi");
+    assert_eq!(format_user_agent(Some(&short)), "alxa");
     let custom = ClientIdentity { user_agent: Some(UserAgentMode::Custom("acme/1.0".into())), ..Default::default() };
     assert_eq!(format_user_agent(Some(&custom)), "acme/1.0");
 }

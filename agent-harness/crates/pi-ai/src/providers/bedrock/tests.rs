@@ -226,8 +226,8 @@ async fn sends_the_client_identity_as_the_user_agent() {
     let model = bedrock_model("anthropic.claude-3-5-sonnet-20240620-v1:0", &server.base_url);
     let identity = |user_agent| ClientIdentity { user_agent, version: Some("2.0.0".into()), ..Default::default() };
     for (mode, expected) in [
-        (None, "pi/2.0.0"),
-        (Some(UserAgentMode::Short), "pi"),
+        (None, "alxa/2.0.0"),
+        (Some(UserAgentMode::Short), "alxa"),
         (Some(UserAgentMode::Custom("acme/1.0".into())), "acme/1.0"),
     ] {
         let options = StreamOptions { identity: Some(identity(mode)), ..bearer_options() };
