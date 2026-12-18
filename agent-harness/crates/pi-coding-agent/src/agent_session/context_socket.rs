@@ -95,21 +95,21 @@ impl AgentSession {
         let memory = lock(&self.pieces).memory.clone();
         match memory {
             Some(memory) => memory.recall(self, history),
-            None => self.current_run_only(history),
+            None => current_run_only(history, lock(&self.state).run_since),
         }
     }
+}
 
-    /// The system messages and everything from the prompt of the current run on.
-    fn current_run_only(&self, history: Vec<Message>) -> Vec<Message> {
-        let since = lock(&self.state).run_since;
-        let start = since.and_then(|since| history.iter().rposition(|message| timestamp(message) == Some(since)));
-        // The prompt is gone only when compaction summarized it, so nothing older is left.
-        let Some(start) = start else { return history };
-        let keep = |(index, message): (usize, Message)| {
-            (index >= start || matches!(message, Message::System(_))).then_some(message)
-        };
-        history.into_iter().enumerate().filter_map(keep).collect()
-    }
+/// The system messages and everything from the prompt stamped `since` on.
+fn current_run_only(history: Vec<Message>, since: Option<i64>) -> Vec<Message> {
+    // The first match: messages added to the prompt follow it and can share its millisecond.
+    let start = since.and_then(|since| history.iter().position(|message| timestamp(message) == Some(since)));
+    // The prompt is gone only when compaction summarized it, so nothing older is left.
+    let Some(start) = start else { return history };
+    let keep = |(index, message): (usize, Message)| {
+        (index >= start || matches!(message, Message::System(_))).then_some(message)
+    };
+    history.into_iter().enumerate().filter_map(keep).collect()
 }
 
 /// The timestamp of a message a run can start with.
@@ -118,5 +118,22 @@ pub(crate) fn timestamp(message: &Message) -> Option<i64> {
         Message::User(user) => Some(user.timestamp),
         Message::Custom(custom) => Some(custom.timestamp()),
         _ => None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use pi_ai::UserMessage;
+
+    use super::*;
+
+    fn user(text: &str, timestamp: i64) -> Message {
+        Message::User(UserMessage { content: UserContent::Text(text.into()), timestamp })
+    }
+
+    #[test]
+    fn a_message_added_to_the_prompt_in_the_same_millisecond_does_not_drop_the_prompt() {
+        let history = vec![user("old", 1), user("prompt", 2), user("added", 2)];
+        assert_eq!(current_run_only(history.clone(), Some(2)), history[1..]);
     }
 }

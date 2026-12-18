@@ -30,7 +30,7 @@ pub trait UsageMeter: Send + Sync {
     /// The limit that is used up after `turns` responses of the current run, if one is. Asked
     /// before a run with zero `turns`.
     fn exhausted(&self, session: &AgentSession, limits: RunLimits, turns: u32) -> Option<RunLimitKind> {
-        if limits.max_turns.is_some_and(|max| turns >= max) {
+        if limits.max_turns.is_some_and(|max| turns > 0 && turns >= max) {
             Some(RunLimitKind::Turns)
         } else if limits.max_cost.is_some_and(|max| self.cost(session) >= max) {
             Some(RunLimitKind::Cost)

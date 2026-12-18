@@ -1,6 +1,8 @@
-//! ALX: the pieces of an agent that sit in sockets. [`Pieces::default`] is pi-rust's agent; each
-//! field can be replaced or removed, at creation (`CreateAgentSessionOptions::pieces`) or on a
-//! running session.
+//! ALX: a holder for the sockets added with it, given at creation
+//! (`CreateAgentSessionOptions::pieces`); most can also be replaced on a running session.
+//! [`Pieces::default`] is pi-rust's behaviour for each. It is not the whole agent: the loop,
+//! compaction and checkpoints are set on their own, and a replaced or new session of the runtime,
+//! or a child session, starts from the default again.
 
 use std::sync::Arc;
 
