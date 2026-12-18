@@ -86,7 +86,7 @@ async fn serves_acp_over_stdio() {
     assert_eq!(requests.lock().unwrap().len(), 2);
     assert_eq!(exit(child, client).await, Some(0));
 
-    let map = std::fs::read_to_string(root.path().join(".alx/pi-acp/session-map.json")).unwrap();
+    let map = std::fs::read_to_string(root.path().join(".alx/alxa-acp/session-map.json")).unwrap();
     assert!(map.contains(&session_id), "{map}");
     let (child, mut client) = spawn(root.path(), &["--mode", "acp", "--model", "mock-model"]);
     let listed = client.request("session/list", json!({"cwd": work})).await;
@@ -111,6 +111,6 @@ async fn new_session_requires_auth_without_models() {
         created["error"]["message"],
         "Authentication required: Configure an API key or log in with an OAuth provider."
     );
-    assert_eq!(created["error"]["data"]["authMethods"][0]["id"], "pi_terminal_login");
+    assert_eq!(created["error"]["data"]["authMethods"][0]["id"], "alxa_terminal_login");
     assert_eq!(exit(child, client).await, Some(0));
 }

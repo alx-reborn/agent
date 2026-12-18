@@ -439,7 +439,7 @@ impl InteractiveMode {
         }
         let dir = crate::resources::brand::CONFIG_DIR_NAME;
         let text = format!(
-            "This project is not trusted. Project {dir} resources and packages are ignored. Use /trust to save a trust decision, then restart pi."
+            "This project is not trusted. Project {dir} resources and packages are ignored. Use /trust to save a trust decision, then restart alxa."
         );
         self.add_text(move || theme().fg(ThemeColor::Warning, &text), 1, 0);
     }

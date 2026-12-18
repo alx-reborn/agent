@@ -135,7 +135,7 @@ pub(super) fn meta_of(value: Value) -> Meta {
 }
 
 fn queue_info(depth: usize, running: bool) -> SessionUpdate {
-    let meta = meta_of(json!({"piAcp": {"queueDepth": depth, "running": running}}));
+    let meta = meta_of(json!({"alxa": {"queueDepth": depth, "running": running}}));
     SessionUpdate::SessionInfoUpdate(SessionInfoUpdate::new().meta(meta))
 }
 
@@ -402,7 +402,7 @@ impl AcpSession {
             self.emit(queue_info(0, running));
         }
         if let Err(error) = self.backend.abort().await {
-            eprintln!("Warning: could not abort the pi session: {error:#}");
+            eprintln!("Warning: could not abort the alxa session: {error:#}");
         }
     }
 

@@ -49,7 +49,7 @@ pub(crate) async fn start(
     let (sender, mut parked) = mpsc::unbounded_channel::<ParkedCall>();
     let bridge = Bridge::start(sender)
         .await
-        .map_err(|error| format!("pi could not start its MCP proxy for \"{names}\": {error}"))?;
+        .map_err(|error| format!("alxa could not start its MCP proxy for \"{names}\": {error}"))?;
     bridge.set_tools(bridge_tools(offered));
     let session = pi_session.to_string();
     let calls = tokio::spawn(async move {

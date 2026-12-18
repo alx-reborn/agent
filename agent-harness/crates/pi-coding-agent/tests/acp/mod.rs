@@ -69,7 +69,7 @@ fn setup_with_models(responses: Vec<FauxResponse>, local_models: Value) -> Setup
     };
     let mut options = AcpModeOptions::new(app, None);
     options.agent.home = root.path().to_path_buf();
-    options.agent.session_map_path = root.path().join("pi-acp/session-map.json");
+    options.agent.session_map_path = root.path().join("alxa-acp/session-map.json");
     options.agent.version = "9.9.9".into();
     Setup { root, provider, options }
 }
@@ -115,7 +115,7 @@ async fn drives_sessions_over_acp_with_the_faux_provider() {
     let created = client.request("session/new", json!({"cwd": work, "mcpServers": []})).await;
     let session_id = created["result"]["sessionId"].as_str().expect("session id").to_string();
     assert_eq!(created["result"]["models"]["currentModelId"], "local/tiny");
-    assert!(created["result"]["_meta"]["piAcp"]["startupInfo"].as_str().unwrap().starts_with("alxa v9.9.9"));
+    assert!(created["result"]["_meta"]["alxa"]["startupInfo"].as_str().unwrap().starts_with("alxa v9.9.9"));
     let meta = &created["result"]["models"]["availableModels"][0]["_meta"];
     let efforts: Vec<&Value> =
         meta["reasoningEfforts"].as_array().unwrap().iter().map(|effort| &effort["id"]).collect();
@@ -164,7 +164,7 @@ async fn drives_sessions_over_acp_with_the_faux_provider() {
 
     let hang = json!({"sessionId": session_id, "prompt": [{"type": "text", "text": "Wait forever"}]});
     let pending = client.send_request("session/prompt", hang).await;
-    client.until(|message| message["params"]["update"]["_meta"]["piAcp"]["running"] == true).await;
+    client.until(|message| message["params"]["update"]["_meta"]["alxa"]["running"] == true).await;
     tokio::time::sleep(Duration::from_millis(100)).await;
     client.notify("session/cancel", json!({"sessionId": session_id})).await;
     let cancelled = client.response(pending).await;
@@ -388,7 +388,7 @@ async fn reports_protocol_errors() {
         missing["error"],
         json!({"code": -32602, "message": "Invalid params: Unknown sessionId: nope", "data": "Unknown sessionId: nope"})
     );
-    assert_eq!(client.request("authenticate", json!({"methodId": "pi_terminal_login"})).await["result"], json!({}));
+    assert_eq!(client.request("authenticate", json!({"methodId": "alxa_terminal_login"})).await["result"], json!({}));
 }
 
 /// Opens a `select` dialog as soon as it is bound to a session.

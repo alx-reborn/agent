@@ -233,7 +233,7 @@ async fn redirected_stdout_runs_print_mode_with_prompt_flags_and_markers() {
         .map(|tool| tool["function"]["name"].as_str().unwrap())
         .collect();
     assert_eq!(tools, ["read", "bash", "write", "grep"]);
-    assert!(requests[1]["messages"].to_string().contains("true pi"));
+    assert!(requests[1]["messages"].to_string().contains("true alxa"));
 }
 
 #[tokio::test(flavor = "multi_thread")]

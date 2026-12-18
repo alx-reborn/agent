@@ -13,7 +13,7 @@ pub const BASH_TOOL_CONFIG: ShellToolConfig = ShellToolConfig {
     prompt: "$",
     prompt_snippet: "Execute bash commands (ls, grep, find, etc.)",
     prompt_guidelines: &["You can inspect PI_* environment variables for current model and session details."],
-    temp_file_prefix: "pi-bash",
+    temp_file_prefix: "alxa-bash",
 };
 
 /// The `bash` tool. Built by [`ShellTool::new`] or [`ShellTool::bash`].

@@ -303,7 +303,7 @@ pub trait ExtensionUi: Send + Sync {
 
     /// Upstream `editInExternalEditor`: the edited text, or the message of the failure.
     async fn external_editor(&self, _command: &str, _content: &str) -> Result<String, String> {
-        Err("pi has no terminal for an external editor in this mode".into())
+        Err("alxa has no terminal for an external editor in this mode".into())
     }
 
     /// Terminal `(columns, rows)` for extension components.
@@ -350,7 +350,7 @@ pub trait ExtensionUi: Send + Sync {
     /// Run pi's OAuth login dialog for `provider` (`auth.login` of native extensions): `Ok(true)`
     /// after a login, `Ok(false)` when the user cancels it.
     async fn login(&self, _provider: &str) -> Result<bool, String> {
-        Err("pi has no login dialog in this mode".into())
+        Err("alxa has no login dialog in this mode".into())
     }
 }
 

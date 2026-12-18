@@ -299,7 +299,7 @@ impl AcpHost for PiAcpHost {
         match manager {
             Some(manager) => super::mcp_proxy::call(&manager, tool, arguments).await,
             None => {
-                serde_json::json!({"content": [{"type": "text", "text": "The pi session has ended"}], "isError": true})
+                serde_json::json!({"content": [{"type": "text", "text": "The alxa session has ended"}], "isError": true})
             }
         }
     }

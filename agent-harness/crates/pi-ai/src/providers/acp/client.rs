@@ -25,7 +25,7 @@ pub(crate) struct ClientContext {
     pub checkpoints: Arc<Mutex<Checkpoints>>,
 }
 
-const READ_ONLY: &str = "pi runs this request read-only";
+const READ_ONLY: &str = "alxa runs this request read-only";
 
 fn normalize(path: &Path) -> PathBuf {
     let mut normal = PathBuf::new();

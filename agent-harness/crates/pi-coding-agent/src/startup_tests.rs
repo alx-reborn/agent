@@ -45,7 +45,7 @@ async fn self_update_reports_up_to_date_installs_and_refuses_cargo_installs() {
     let (code, out, err) = run(&cargo).await;
     assert_eq!((code, out.as_str()), (1, ""));
     let lines: Vec<&str> = err.lines().collect();
-    assert_eq!(lines[0], "error: pi cannot self-update this installation.");
+    assert_eq!(lines[0], "error: alxa cannot self-update this installation.");
     assert_eq!(
         lines[1],
         format!("pi was installed with cargo. Update it with: {}", crate::update::CARGO_UPDATE_COMMAND)

@@ -113,7 +113,7 @@ pub(super) fn build_items(config: &SettingsConfig, supports_images: bool, submen
         item(
             "show-hardware-cursor",
             "Show hardware cursor",
-            "Use the terminal cursor instead of Pi's drawn cursor",
+            "Use the terminal cursor instead of alxa's drawn cursor",
             bool_str(config.show_hardware_cursor),
             BOOL,
         ),

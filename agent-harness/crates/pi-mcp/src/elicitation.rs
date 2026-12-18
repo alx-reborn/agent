@@ -212,7 +212,7 @@ impl McpElicitation {
                     if let Err(error) = validate_content(schema.as_ref(), content) {
                         if let Some(log) = &log {
                             let data = format!("elicitation answer declined: {error}");
-                            log.write(&server, Some(&json!({ "level": "warning", "logger": "pi", "data": data })));
+                            log.write(&server, Some(&json!({ "level": "warning", "logger": "alxa", "data": data })));
                         }
                         response = ElicitationResponse::decline();
                     }

@@ -129,9 +129,9 @@ async fn requests_name_the_mcp_tool_and_the_calling_tool_without_values() {
     assert_eq!(
         metas,
         [
-            json!({"piAcp": {"mcp": mcp}}),
-            json!({"piAcp": {"mcp": mcp, "parentToolCallId": "c1"}}),
-            json!({"piAcp": {"parentToolCallId": "c1"}}),
+            json!({"alxa": {"mcp": mcp}}),
+            json!({"alxa": {"mcp": mcp, "parentToolCallId": "c1"}}),
+            json!({"alxa": {"parentToolCallId": "c1"}}),
         ]
     );
     assert!(!serde_json::to_string(&metas).unwrap().contains("SECRET"));

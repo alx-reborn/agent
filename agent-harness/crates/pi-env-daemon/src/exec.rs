@@ -144,12 +144,12 @@ impl Spill {
         }
     }
 
-    /// `createTempFile({ prefix: "pi-output-", suffix: ".log" })`: a fresh `tmp-` directory holding the file.
+    /// `createTempFile({ prefix: "alxa-output-", suffix: ".log" })`: a fresh `tmp-` directory holding the file.
     fn start(&mut self, tmpdir: &str) -> Result<(), String> {
         let prefix = Path::new(tmpdir).join("tmp-").to_string_lossy().into_owned();
         let directory = sys::mkdtemp(&prefix).map_err(|error| error.to_string())?;
         let path =
-            Path::new(&directory).join(format!("pi-output-{}.log", random_uuid())).to_string_lossy().into_owned();
+            Path::new(&directory).join(format!("alxa-output-{}.log", random_uuid())).to_string_lossy().into_owned();
         let mut file = OpenOptions::new().append(true).create(true).open(&path).map_err(|error| error.to_string())?;
         for chunk in self.prefix.drain(..) {
             file.write_all(&chunk).map_err(|error| error.to_string())?;

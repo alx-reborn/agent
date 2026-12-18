@@ -23,7 +23,7 @@ fn files() -> &'static BTreeMap<String, String> {
 
 /// The absolute directory the bundled files appear under. Nothing is written there.
 pub fn vendor_root() -> PathBuf {
-    std::env::temp_dir().join("pi-extension-host")
+    std::env::temp_dir().join("alxa-extension-host")
 }
 
 /// Every bundled file as an absolute path under `root` and its source.

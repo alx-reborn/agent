@@ -58,7 +58,7 @@ pub struct McpToolIdentity {
     pub tool: String,
 }
 
-/// Where a call comes from, sent as `_meta.piAcp` of the permission request. It holds no argument values.
+/// Where a call comes from, sent as `_meta.alxa` of the permission request. It holds no argument values.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct CallOrigin {
     pub mcp: Option<McpToolIdentity>,
@@ -75,7 +75,7 @@ impl CallOrigin {
         if let Some(parent) = &self.parent_tool_call_id {
             origin.insert("parentToolCallId".into(), json!(parent));
         }
-        (!origin.is_empty()).then(|| Meta::from_iter([("piAcp".to_string(), Value::Object(origin))]))
+        (!origin.is_empty()).then(|| Meta::from_iter([("alxa".to_string(), Value::Object(origin))]))
     }
 }
 

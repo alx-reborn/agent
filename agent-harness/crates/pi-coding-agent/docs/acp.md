@@ -24,7 +24,7 @@ Each editor session runs a pi session in its project directory. pi saves it in `
 - One connection can run several sessions, as Zed does for the threads of a project. A new or loaded session leaves the others open and running. pi-acp and earlier versions of pi closed them, which aborted their runs.
 - When more than 8 sessions of a connection are open, pi closes the idle ones the client used least recently. A session with a prompt or a run stays open.
 - `session/close` (`sessionCapabilities.close`) cancels the session's prompt and frees the session. Zed sends it when it closes a thread. A later request reopens a closed session from its file, without client MCP servers until `session/load`.
-- `~/.pi/pi-acp/session-map.json` maps ACP session ids to session files. All pi processes in ACP mode share it. pi replaces it through a temporary file, so no process reads a half-written map. While pi changes the map, it holds the `session-map.json.lock` directory, so pi processes do not drop each other's sessions. pi-acp writes the same file without a lock and can drop sessions that pi records. To give pi its own map, set `PI_ACP_SESSION_MAP`.
+- `~/.alx/alxa-acp/session-map.json` maps ACP session ids to session files. All alxa processes in ACP mode share it. alxa replaces it through a temporary file, so no process reads a half-written map. While alxa changes the map, it holds the `session-map.json.lock` directory, so alxa processes do not drop each other's sessions. `PI_ACP_SESSION_MAP` moves the map.
 - pi writes a session file when the session gets its first message. `session/load` of a session that never got a prompt starts the file with the session id and the `cwd` of the request, so the session keeps its id.
 
 ## Prompts
@@ -54,7 +54,7 @@ These features of the editor work:
 
   pi sends the list after the extensions are bound, so it has the skills and prompt templates that extensions add. Skills kept out of the system prompt, such as deferred or user-only skills, are in the list too.
 - The pi-rust commands `/usage`, `/context`, `/extensions`, `/fast`, and `/reload`. They run in pi without a model call and answer with an agent message. [RPC mode](rpc.md#built-in-commands) describes each one. After `/reload` or an extension change, pi sends `available_commands_update` again.
-- `/mcp` while MCP runs for the session. Its notices are agent messages with `_meta.piAcp.notify`.
+- `/mcp` while MCP runs for the session. Its notices are agent messages with `_meta.alxa.notify`.
 
 The text and thought chunks of each assistant message share one `messageId`. The notices of pi are agent messages with a `messageId` of their own, so clients show them apart from the model's reply. Examples are `Retrying (attempt n/max, waiting s)...`, the compaction notices, the queue notices, and the startup information.
 
@@ -91,16 +91,16 @@ The Mode selector controls tool approval. It is independent of the Thinking sele
 - The modes control approval only. They do not isolate tools from the system. Auto trusts the read-only annotations of the tool authors, and read-only tools can read outside the project.
 - If each call needs a review, use Ask.
 - New connections start in Auto. pi does not save Bypass.
-- A permission request for an MCP server tool has `toolCall._meta.piAcp.mcp` with the server name and the server's own tool name, as `{"server": "...", "tool": "..."}`. The tool title is the pi tool name, which can differ. A call that another tool made, for example from `codemode`, has `_meta.piAcp.parentToolCallId`.
+- A permission request for an MCP server tool has `toolCall._meta.alxa.mcp` with the server name and the server's own tool name, as `{"server": "...", "tool": "..."}`. The tool title is the pi tool name, which can differ. A call that another tool made, for example from `codemode`, has `_meta.alxa.parentToolCallId`.
 - Other tools, resource tools, and tools of other sources with the same name have no `mcp` field. The request contains no argument values in `_meta`.
-- The `initialize` response has `_meta.piAcp.exactMcpPreapproval: true` when pi sends these fields and accepts `clientMcpExposure`.
+- The `initialize` response has `_meta.alxa.exactMcpPreapproval: true` when pi sends these fields and accepts `clientMcpExposure`.
 
 ## Extension dialogs
 
 - An extension `select` or `confirm` becomes a `session/request_permission` request. The tool call title is the dialog title, followed by the message of a `confirm`. `rawInput` has the fields of the dialog.
 - The options of a `select` are its choices. A `confirm` has the options **Yes** and **No**.
 - All options of a dialog have the kind `allow_once`. Clients that approve tool calls on their own, such as Paseo with **Auto Accept**, take a request whose options share an allow kind for a choice and leave it to the user. Before, **Yes** had `allow_once` and **No** `reject_once`, so Auto Accept answered **Yes**. A `select` with one option is still answered by such clients.
-- `input` and `editor` dialogs are canceled with a note. `notify` becomes an agent message with `_meta.piAcp.notify.level`.
+- `input` and `editor` dialogs are canceled with a note. `notify` becomes an agent message with `_meta.alxa.notify.level`.
 - pi sends the updates and dialogs of a session after the `session/new` or `session/load` response, so the client knows the session. A dialog of a `session_start` handler, such as a hook trust question, comes after the response.
 
 ## MCP servers from the client
@@ -119,7 +119,7 @@ The Mode selector controls tool approval. It is independent of the Thinking sele
 
   A rejected list starts nothing and leaves the open session as it was.
 - When a client server has the tool names of a server from `mcp.json` or from an extension, the client server is used for the session and `/mcp` shows a notice. This is a decision of pi; the protocol does not require it.
-- To give the model the client servers' tools directly, without `codemode`, send `"_meta": {"piAcp": {"clientMcpExposure": "direct"}}` in `session/new` or `session/load`. `"direct"` is the only value. pi rejects other values before it starts or closes anything. Servers from `mcp.json` keep their own exposure, and pi does not save this setting.
+- To give the model the client servers' tools directly, without `codemode`, send `"_meta": {"alxa": {"clientMcpExposure": "direct"}}` in `session/new` or `session/load`. `"direct"` is the only value. pi rejects other values before it starts or closes anything. Servers from `mcp.json` keep their own exposure, and pi does not save this setting.
 - A session that pi reopens without `session/load`, for example for a prompt after the client closed it, has no client servers. Send `session/load` with the list again.
 
 Paseo 0.14 and later send an `http` server named `paseo` with an `Authorization` header to each agent. pi connects it like the other client servers, so `paseoTools` can stay on. Earlier versions of pi rejected it, and `session/new` and `session/load` failed.

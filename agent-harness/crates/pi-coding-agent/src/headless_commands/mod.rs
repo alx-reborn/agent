@@ -45,7 +45,7 @@ pub const HEADLESS_COMMANDS: [HeadlessCommand; 5] = [
 /// The commands [`run_session_command`] runs; ACP mode answers them through its backend.
 pub const SESSION_COMMANDS: [HeadlessCommand; 4] = [
     command("session", "Show session stats (messages, tokens, cost, session file)", None),
-    command("changelog", "Show pi changelog", None),
+    command("changelog", "Show alxa changelog", None),
     command("export", "Export session to an HTML file in the session cwd", None),
     command("name", "Set session display name", Some("<name>")),
 ];

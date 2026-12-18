@@ -24,7 +24,7 @@ const SIGN_IN_INSTRUCTIONS: &str = "Open this link to sign in with Google.";
 const PASTE_MESSAGE: &str =
     "If the browser cannot open the 127.0.0.1 page after sign-in (a remote machine), paste that page's address here:";
 pub(super) const THOUGHT_LEVEL: [&str; 3] = ["thought_level", "thinking_level", "reasoning_effort"];
-const ROUTING: &str = "Use the pi_ tools from the pi-bridge MCP server for files, shell commands, and edits. They run in the user's pi session.";
+const ROUTING: &str = "Use the pi_ tools from the pi-bridge MCP server for files, shell commands, and edits. They run in the user's alxa session.";
 
 /// A user MCP server that Antigravity connects to itself, with the prefix of pi's own copies of its
 /// tools (`mcp__<server>__`), which the bridge then leaves out.
@@ -72,10 +72,10 @@ pub(crate) async fn connect(cwd: &std::path::Path) -> Result<(Arc<Connection>, O
     };
     let params = json!({"protocolVersion": 1,
         "clientCapabilities": {"fs": {"readTextFile": false, "writeTextFile": false}, "terminal": false},
-        "clientInfo": {"name": "pi-rust", "title": "pi", "version": env!("CARGO_PKG_VERSION")}});
+        "clientInfo": {"name": "pi-rust", "title": "alxa", "version": env!("CARGO_PKG_VERSION")}});
     let initialize = connection.request("initialize", params, INITIALIZE_TIMEOUT).await.map_err(rpc)?;
     if initialize["protocolVersion"] != 1 {
-        return Err(format!("Antigravity ACP speaks protocol {}; pi needs 1", initialize["protocolVersion"]));
+        return Err(format!("Antigravity ACP speaks protocol {}; alxa needs 1", initialize["protocolVersion"]));
     }
     Ok((connection, server, initialize))
 }
@@ -143,7 +143,7 @@ impl Runtime {
         let capabilities = &initialize["agentCapabilities"];
         let (sender, calls) = mpsc::unbounded_channel();
         let bridge =
-            Bridge::start(sender).await.map_err(|error| format!("Cannot start the pi tool bridge: {error}"))?;
+            Bridge::start(sender).await.map_err(|error| format!("Cannot start the alxa tool bridge: {error}"))?;
         bridge.set_tools(tools);
         let mut servers = vec![json!({"type": "http", "name": BRIDGE_NAME, "url": bridge.url,
             "headers": [{"name": "Authorization", "value": format!("Bearer {}", bridge.token)}]})];

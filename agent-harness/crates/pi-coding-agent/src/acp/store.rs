@@ -1,4 +1,4 @@
-//! The ACP session map (upstream `session-store.ts`): `~/.pi/pi-acp/session-map.json` maps
+//! The ACP session map (upstream `session-store.ts`): `~/.alx/alxa-acp/session-map.json` maps
 //! ACP session ids to pi session files so `session/load` can reattach.
 
 use std::io::Write;
@@ -78,9 +78,9 @@ pub struct StoredSession {
     pub updated_at: String,
 }
 
-/// `~/.pi/pi-acp/session-map.json`, kept apart from pi's own `~/.pi/agent`.
+/// `~/.alx/alxa-acp/session-map.json`, kept apart from the agent directory.
 pub fn default_session_map_path() -> PathBuf {
-    crate::config::home_dir().join(CONFIG_DIR_NAME).join("pi-acp").join("session-map.json")
+    crate::config::home_dir().join(CONFIG_DIR_NAME).join("alxa-acp").join("session-map.json")
 }
 
 /// The variable that moves the session map, for example away from the one pi-acp writes.

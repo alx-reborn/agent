@@ -63,7 +63,7 @@ impl Spill {
             return true;
         }
         self.started = true;
-        let options = TempFileOptions { prefix: Some("pi-output-".into()), suffix: Some(".log".into()) };
+        let options = TempFileOptions { prefix: Some("alxa-output-".into()), suffix: Some(".log".into()) };
         let path = match env.create_temp_file(options, context).await {
             Ok(path) => path,
             Err(error) => {

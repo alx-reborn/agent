@@ -101,7 +101,7 @@ impl AcpAgent {
                 } else if let Err(error) = session.set_session_name(&name).await {
                     let message = format!("{error:#}");
                     let hint = if message.to_lowercase().contains("set_session_name") {
-                        " This requires a newer pi version that supports `set_session_name` in RPC mode."
+                        " This requires a newer alxa version that supports `set_session_name` in RPC mode."
                     } else {
                         ""
                     };
@@ -206,7 +206,7 @@ impl AcpAgent {
             }
         };
         if path.is_empty() {
-            self.say(session, "Export failed: no output path returned by pi.");
+            self.say(session, "Export failed: no output path returned by alxa.");
             return end_turn();
         }
         self.say(session, "Session exported: ");

@@ -69,15 +69,15 @@ impl fmt::Debug for ClientMcpServers {
     }
 }
 
-/// `_meta.piAcp.clientMcpExposure`: absent, or `"direct"` to offer the client's tools to the model
+/// `_meta.alxa.clientMcpExposure`: absent, or `"direct"` to offer the client's tools to the model
 /// directly instead of through codemode. Other values are rejected.
 fn client_exposure(meta: Option<&Meta>) -> AcpResult<Option<McpExposure>> {
-    let Some(pi) = meta.and_then(|meta| meta.get("piAcp")) else { return Ok(None) };
-    let Some(pi) = pi.as_object() else { return Err(invalid_params("_meta.piAcp must be an object")) };
+    let Some(pi) = meta.and_then(|meta| meta.get("alxa")) else { return Ok(None) };
+    let Some(pi) = pi.as_object() else { return Err(invalid_params("_meta.alxa must be an object")) };
     match pi.get("clientMcpExposure") {
         None => Ok(None),
         Some(Value::String(value)) if value == "direct" => Ok(Some(McpExposure::Direct)),
-        Some(_) => Err(invalid_params("_meta.piAcp.clientMcpExposure must be \"direct\"")),
+        Some(_) => Err(invalid_params("_meta.alxa.clientMcpExposure must be \"direct\"")),
     }
 }
 

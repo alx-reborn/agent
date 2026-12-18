@@ -25,7 +25,7 @@ async fn offer_install(interaction: &dyn AuthInteraction, cancel: &CancellationT
         return Err(AuthError::other("Google publishes no Antigravity ACP server for this platform"));
     };
     let message = format!(
-        "pi needs Google's Antigravity ACP server. Install version {} ({} MB from dl.google.com)?",
+        "alxa needs Google's Antigravity ACP server. Install version {} ({} MB from dl.google.com)?",
         release.version,
         release.bytes / 1_000_000
     );

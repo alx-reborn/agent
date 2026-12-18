@@ -24,7 +24,7 @@ fn text(value: &str) -> ContentBlock {
 }
 
 fn auth(meta: Option<Map<String, Value>>) -> Vec<AuthMethod> {
-    let method = AuthMethodTerminal::new("pi_terminal_login", "Launch pi in the terminal")
+    let method = AuthMethodTerminal::new("alxa_terminal_login", "Launch pi in the terminal")
         .description("Start pi in an interactive terminal to configure API keys or login")
         .args(vec!["--terminal-login".into()])
         .env(HashMap::new())
@@ -47,7 +47,7 @@ fn initialize(embedded: bool, meta: Option<Map<String, Value>>) -> String {
         .agent_info(Implementation::new("pi", "1.2.3").title("pi"))
         .auth_methods(auth(meta))
         .agent_capabilities(capabilities)
-        .meta(json!({"piAcp": {"exactMcpPreapproval": true}}).as_object().cloned()))
+        .meta(json!({"alxa": {"exactMcpPreapproval": true}}).as_object().cloned()))
 }
 
 fn select_option(id: &'static str, name: &str, description: Option<String>, meta: Option<Map<String, Value>>) -> SessionConfigSelectOption {
@@ -125,7 +125,7 @@ pub fn outbound() -> Vec<(&'static str, String)> {
         ("user_chunk", notify(SessionUpdate::UserMessageChunk(ContentChunk::new(text("hi"))))),
         ("agent_chunk", notify(SessionUpdate::AgentMessageChunk(ContentChunk::new(text("hello")).message_id(MessageId::new("m1".to_string()))))),
         ("thought_chunk", notify(SessionUpdate::AgentThoughtChunk(ContentChunk::new(text("hmm")).message_id(MessageId::new("m1"))))),
-        ("notify_chunk", notify(SessionUpdate::AgentMessageChunk(ContentChunk::new(text("note")).meta(object(json!({"piAcp": {"notify": {"level": "warning"}}})))))),
+        ("notify_chunk", notify(SessionUpdate::AgentMessageChunk(ContentChunk::new(text("note")).meta(object(json!({"alxa": {"notify": {"level": "warning"}}})))))),
         ("resource_link_chunk", notify(SessionUpdate::AgentMessageChunk(ContentChunk::new(ContentBlock::ResourceLink(
             ResourceLink::new("pi-session.html", "file:///w/pi-session.html").mime_type("text/html").title("Session exported"),
         ))))),
@@ -151,14 +151,14 @@ pub fn outbound() -> Vec<(&'static str, String)> {
         ("modes", out(modes())),
         ("session_info_title", notify(SessionUpdate::SessionInfoUpdate(SessionInfoUpdate::new().title(Some("Name".to_string())).updated_at("2026-11-22T00:00:00Z".to_string())))),
         ("session_info_cleared", notify(SessionUpdate::SessionInfoUpdate(SessionInfoUpdate::new().title(None::<String>)))),
-        ("session_info_meta", notify(SessionUpdate::SessionInfoUpdate(SessionInfoUpdate::new().meta(object(json!({"piAcp": {"queueDepth": 1, "running": true}})))))),
+        ("session_info_meta", notify(SessionUpdate::SessionInfoUpdate(SessionInfoUpdate::new().meta(object(json!({"alxa": {"queueDepth": 1, "running": true}})))))),
         ("usage_update", notify(SessionUpdate::UsageUpdate(UsageUpdate::new(1200, 200_000).cost(Some(Cost::new(0.25, "USD")))))),
         ("usage_update_free", notify(SessionUpdate::UsageUpdate(UsageUpdate::new(0, 1).cost(None::<Cost>)))),
         ("prompt_usage", out(PromptResponse::new(StopReason::EndTurn).usage(Some(usage)))),
         ("prompt_no_usage", out(PromptResponse::new(StopReason::Cancelled).usage(None::<Usage>))),
         ("stop_reasons", out(vec![StopReason::EndTurn, StopReason::MaxTokens, StopReason::MaxTurnRequests, StopReason::Refusal, StopReason::Cancelled])),
         ("permission", permission(None)),
-        ("permission_origin", permission(Some(object(json!({"piAcp": {"mcp": {"server": "fs", "tool": "read"}, "parentToolCallId": "c1"}}))))),
+        ("permission_origin", permission(Some(object(json!({"alxa": {"mcp": {"server": "fs", "tool": "read"}, "parentToolCallId": "c1"}}))))),
         ("error_invalid_params", out(Error::new(-32602, "Invalid params: bad").data(json!("bad")))),
         ("error_internal", out(Error::internal_error())),
         ("error_closed", out(Error::internal_error().data(json!("ACP connection closed")))),

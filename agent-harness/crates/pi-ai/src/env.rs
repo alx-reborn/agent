@@ -219,7 +219,7 @@ fn vertex_adc_credentials_exist(env: Option<&ProviderEnv>, base: &dyn EnvLookup)
 static CHILD_PROCESS_ENV: LazyLock<RwLock<BTreeMap<String, String>>> = LazyLock::new(Default::default);
 
 /// Set a variable passed to every child process this program starts (bash commands,
-/// `!command` config values). Used for process markers such as `AI_AGENT=pi`.
+/// `!command` config values). Used for process markers such as `AI_AGENT=alxa`.
 pub fn set_child_process_env(name: impl Into<String>, value: impl Into<String>) {
     CHILD_PROCESS_ENV.write().unwrap_or_else(|poisoned| poisoned.into_inner()).insert(name.into(), value.into());
 }

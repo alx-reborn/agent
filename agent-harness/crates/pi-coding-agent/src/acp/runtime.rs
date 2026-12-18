@@ -290,7 +290,7 @@ impl PiBackend for RuntimeBackend {
                 let _ = sender.send(result.map(|_| ()));
             }
         });
-        accepted.await.unwrap_or_else(|_| Err(anyhow::anyhow!("pi stopped before accepting the prompt")))
+        accepted.await.unwrap_or_else(|_| Err(anyhow::anyhow!("alxa stopped before accepting the prompt")))
     }
 
     async fn abort(&self) -> anyhow::Result<()> {

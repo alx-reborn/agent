@@ -64,7 +64,7 @@ pub(crate) fn acquire(root: &Path, timeout: Duration) -> anyhow::Result<InstallL
                 }
                 if Instant::now() >= deadline {
                     bail!(
-                        "Another pi process is changing marketplace extensions ({} is held). Try again.",
+                        "Another alxa process is changing marketplace extensions ({} is held). Try again.",
                         path.display()
                     );
                 }
@@ -140,7 +140,7 @@ mod tests {
         let held = format!("{} {}", foreign_live_pid(), unix_ms(SystemTime::now()));
         std::fs::write(&path, &held).unwrap();
         let error = acquire(dir.path(), Duration::from_millis(50)).err().unwrap();
-        assert!(error.to_string().contains("Another pi process"), "{error}");
+        assert!(error.to_string().contains("Another alxa process"), "{error}");
         assert_eq!(std::fs::read_to_string(&path).unwrap(), held);
 
         // Timed from before the spawn, so a thread that runs early or late cannot shorten the wait.

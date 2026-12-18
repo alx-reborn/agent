@@ -8,7 +8,7 @@ use serde_json::{Map, Value, json};
 
 use crate::resources::brand::APP_NAME;
 
-pub const PI_SETUP_METHOD_ID: &str = "pi_terminal_login";
+pub const PI_SETUP_METHOD_ID: &str = "alxa_terminal_login";
 pub const TERMINAL_LOGIN_FLAG: &str = "--terminal-login";
 
 /// The command a client runs for the `terminal-auth` banner.

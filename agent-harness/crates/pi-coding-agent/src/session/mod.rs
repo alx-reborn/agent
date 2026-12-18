@@ -254,7 +254,7 @@ impl SessionManager {
         let entries = preloaded.unwrap_or_else(|| load_entries_from_file(&path));
         if entries.is_empty() {
             if std::fs::metadata(&path).map(|metadata| metadata.len()).unwrap_or(0) > 0 {
-                anyhow::bail!("Session file is not a valid pi session: {}", path.display());
+                anyhow::bail!("Session file is not a valid alxa session: {}", path.display());
             }
             self.new_session(NewSessionOptions::default())?;
             self.session_file = Some(path);

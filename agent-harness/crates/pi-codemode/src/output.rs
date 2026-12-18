@@ -16,7 +16,7 @@ use crate::sandbox::{CodemodeError, CodemodeErrorKind, CodemodeOutputItem};
 pub const DEFAULT_MAX_OUTPUT_TOKENS: u64 = 10_000;
 /// Characters per token when estimating.
 const CHARS_PER_TOKEN: usize = 4;
-const OUTPUT_FILE_PREFIX: &str = "pi-codemode";
+const OUTPUT_FILE_PREFIX: &str = "alxa-codemode";
 
 /// Like the script's `text()`: strings as is, other values as compact JSON.
 pub fn value_text(value: &Value) -> String {
@@ -102,7 +102,7 @@ pub fn format_size(bytes: usize) -> String {
     }
 }
 
-/// Write `data` to a new `<tmp>/pi-codemode-<random hex><extension>` readable only by the user.
+/// Write `data` to a new `<tmp>/alxa-codemode-<random hex><extension>` readable only by the user.
 pub fn write_output_file(extension: &str, data: &[u8]) -> std::io::Result<PathBuf> {
     use std::hash::{BuildHasher, Hasher};
     let mut last_error = None;

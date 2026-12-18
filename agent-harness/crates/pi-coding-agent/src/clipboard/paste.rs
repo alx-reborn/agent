@@ -41,10 +41,10 @@ pub fn read_clipboard_file_paths_with(context: &ClipboardContext<'_>) -> Option<
     (!paths.is_empty()).then_some(paths)
 }
 
-/// Write a pasted image to `<temp>/pi-clipboard-<id>.<ext>` and return the path.
+/// Write a pasted image to `<temp>/alxa-clipboard-<id>.<ext>` and return the path.
 pub fn save_clipboard_image(image: &ClipboardImage) -> std::io::Result<PathBuf> {
     let extension = extension_for_image_mime_type(&image.mime_type).unwrap_or("png");
-    let path = std::env::temp_dir().join(format!("pi-clipboard-{}.{extension}", random_hex(32)));
+    let path = std::env::temp_dir().join(format!("alxa-clipboard-{}.{extension}", random_hex(32)));
     std::fs::write(&path, &image.bytes)?;
     Ok(path)
 }

@@ -169,7 +169,7 @@ impl Collector<'_> {
 
     fn ensure_file(&mut self) {
         if self.file.is_none() {
-            let mut file = OutputFile::create("pi-bash", ".log");
+            let mut file = OutputFile::create("alxa-bash", ".log");
             self.chunks.iter().for_each(|chunk| file.write(chunk.as_bytes()));
             self.file = Some(file);
         }

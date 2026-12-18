@@ -22,7 +22,7 @@ use crate::agent_session::lock;
 /// How to start the agent process.
 #[derive(Clone, Debug)]
 pub struct RpcClientOptions {
-    /// The `pi` executable (default: `pi` on `PATH`).
+    /// The `alxa` executable (default: `alxa` on `PATH`).
     pub program: PathBuf,
     pub cwd: Option<PathBuf>,
     /// Variables added to the inherited environment.
@@ -40,7 +40,7 @@ pub struct RpcClientOptions {
 impl Default for RpcClientOptions {
     fn default() -> Self {
         Self {
-            program: PathBuf::from("pi"),
+            program: PathBuf::from("alxa"),
             cwd: None,
             env: Vec::new(),
             provider: None,

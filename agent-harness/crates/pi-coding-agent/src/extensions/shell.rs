@@ -216,7 +216,7 @@ pub(crate) async fn run_user_bash(
     let truncation = crate::tools::truncate::truncate_tail(&full, Default::default());
     // A new file with a random name that only the user can read, as for the built-in bash tool.
     let saved = truncation.truncated.then(|| {
-        let mut file = crate::agent_session::output_file::OutputFile::create("pi-bash", ".log");
+        let mut file = crate::agent_session::output_file::OutputFile::create("alxa-bash", ".log");
         file.write(full.as_bytes());
         file.close()
     });

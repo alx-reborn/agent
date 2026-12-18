@@ -40,7 +40,7 @@ fn initialize_advertises_capabilities_and_terminal_auth() {
     );
     assert_eq!(capabilities["sessionCapabilities"], json!({"list": {}, "delete": {}, "close": {}}));
     assert!(response["authMethods"][0].get("_meta").is_none());
-    assert_eq!(response["_meta"], json!({"piAcp": {"exactMcpPreapproval": true}}));
+    assert_eq!(response["_meta"], json!({"alxa": {"exactMcpPreapproval": true}}));
     let zed: InitializeRequest =
         serde_json::from_value(json!({"protocolVersion": 7, "clientCapabilities": {"_meta": {"terminal-auth": true}}}))
             .unwrap();
@@ -78,7 +78,7 @@ async fn new_session_requires_auth_without_models_and_cleans_up() {
     let error = agent.new_session(new_request(&env.work())).await.err().unwrap();
     assert_eq!(code(&error), -32000);
     assert!(error.message.contains("Configure an API key or log in with an OAuth provider"));
-    assert_eq!(error.data.as_ref().unwrap()["authMethods"][0]["id"], "pi_terminal_login");
+    assert_eq!(error.data.as_ref().unwrap()["authMethods"][0]["id"], "alxa_terminal_login");
     assert_eq!(backend.disposed.load(Ordering::SeqCst), 1);
     assert!(!file.exists());
     assert!(agent.store.get("failed").is_none());
@@ -393,7 +393,7 @@ async fn cancel_ignores_unknown_sessions() {
 }
 
 fn startup_info(response: &Value) -> String {
-    response["_meta"]["piAcp"]["startupInfo"].as_str().unwrap_or_default().to_string()
+    response["_meta"]["alxa"]["startupInfo"].as_str().unwrap_or_default().to_string()
 }
 
 #[tokio::test]
@@ -436,7 +436,7 @@ async fn startup_info_lists_resources_unless_quiet() {
 
     std::fs::write(env.work().join(".alx/settings.json"), json!({"quietStartup": true}).to_string()).unwrap();
     let handled = agent.new_session(new_request(&env.work())).await.unwrap();
-    assert_eq!(handled.response["_meta"]["piAcp"]["startupInfo"], Value::Null);
+    assert_eq!(handled.response["_meta"]["alxa"]["startupInfo"], Value::Null);
 }
 
 /// A `session_start` handler can open a dialog before `session/new` answers. The client gets it

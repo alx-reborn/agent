@@ -138,7 +138,7 @@ async fn declines_content_that_does_not_match_the_schema() {
         assert_eq!(elicit(&s.server, message, form(message)).await, Ok(json!({ "action": "decline" })), "{message}");
     }
     let log = std::fs::read_to_string(s.log.path()).unwrap();
-    assert!(log.contains("[forms] warning pi: elicitation answer declined: \"age\" is not a valid integer"), "{log}");
+    assert!(log.contains("[forms] warning alxa: elicitation answer declined: \"age\" is not a valid integer"), "{log}");
     assert!(log.contains("\"color\" is not a valid string") && log.contains("\"name\" is required"), "{log}");
     s.connection.close().await;
 }

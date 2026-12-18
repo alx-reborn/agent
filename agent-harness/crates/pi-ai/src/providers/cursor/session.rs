@@ -303,9 +303,9 @@ fn interaction_reply(data: &[u8]) -> Result<Vec<Vec<u8>>, String> {
     let declined = |text: &str| Writer::new().string(1, text);
     let body = match number {
         8 => return Ok(Vec::new()),
-        3 => Writer::new().message(1, Writer::new().message(3, declined("pi cannot show Cursor questions"))),
-        4 => Writer::new().message(2, declined("pi keeps its own mode")),
-        7 => Writer::new().message(1, Writer::new().message(2, declined("pi does not create Cursor plans"))),
+        3 => Writer::new().message(1, Writer::new().message(3, declined("alxa cannot show Cursor questions"))),
+        4 => Writer::new().message(2, declined("alxa keeps its own mode")),
+        7 => Writer::new().message(1, Writer::new().message(2, declined("alxa does not create Cursor plans"))),
         _ => Writer::new().message(1, Writer::new()),
     };
     let response = echo(Writer::new(), &query, 1).message(*number, body);

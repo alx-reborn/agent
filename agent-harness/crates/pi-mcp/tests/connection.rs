@@ -522,7 +522,7 @@ async fn connects_to_servers_that_only_speak_mcp_2026_07_28_asking_for_log_messa
     assert_eq!(recorded_methods(&requests), ["initialize", "server/discover", "tools/list", "tools/call"]);
     let meta = requests.lock().unwrap()[1].1.clone().unwrap()["_meta"].clone();
     assert_eq!(meta["io.modelcontextprotocol/protocolVersion"], "2026-07-28");
-    assert_eq!(meta["io.modelcontextprotocol/clientInfo"]["name"], "pi");
+    assert_eq!(meta["io.modelcontextprotocol/clientInfo"]["name"], "alxa");
     assert_eq!(meta["io.modelcontextprotocol/clientCapabilities"]["roots"], json!({}));
     assert_eq!(meta["io.modelcontextprotocol/logLevel"], "info");
     connection.close().await;

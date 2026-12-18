@@ -15,7 +15,7 @@ use crate::resources::brand::{APP_NAME, CONFIG_DIR_NAME};
 use crate::settings::{SettingsManager, SettingsOptions};
 
 /// Ends the message of `pi extensions enable|disable`.
-pub(crate) const APPLY_HINT: &str = " Restart Pi or run /reload to apply.";
+pub(crate) const APPLY_HINT: &str = " Restart alxa or run /reload to apply.";
 
 /// What the `pi config` selector edits; `project_mode_available` enables Tab switching.
 pub struct ConfigSelectorRequest {
@@ -90,7 +90,7 @@ fn render_extensions(editor: &ConfigEditor) -> String {
         ));
     }
     if lines.len() == 1 {
-        lines.push("No extensions found. Install one with pi extensions install <source>.".into());
+        lines.push("No extensions found. Install one with alxa extensions install <source>.".into());
     }
     lines.join("\n")
 }

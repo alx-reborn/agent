@@ -216,7 +216,7 @@ async function loadNative(pi, spec) {
 	}
 	if (init?.protocolVersion !== PROTOCOL_VERSION) {
 		child.kill();
-		throw new Error(`native extension speaks protocol ${init?.protocolVersion}; pi speaks 1..${PROTOCOL_VERSION}`);
+		throw new Error(`native extension speaks protocol ${init?.protocolVersion}; alxa speaks 1..${PROTOCOL_VERSION}`);
 	}
 	registrar.apply(init);
 	pi.on("session_start", (event, ctx) => {

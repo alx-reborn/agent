@@ -34,7 +34,7 @@ fn exit_text(status: std::process::ExitStatus) -> String {
     status.to_string()
 }
 
-/// A fresh `pi-editor-*` directory under the temp dir, removed on drop.
+/// A fresh `alxa-editor-*` directory under the temp dir, removed on drop.
 struct TempDirectory(std::path::PathBuf);
 
 impl TempDirectory {
@@ -44,7 +44,7 @@ impl TempDirectory {
                 .duration_since(std::time::UNIX_EPOCH)
                 .map(|elapsed| elapsed.subsec_nanos())
                 .unwrap_or_default();
-            let name = format!("pi-editor-{:x}{:08x}{attempt}", std::process::id(), nanos);
+            let name = format!("alxa-editor-{:x}{:08x}{attempt}", std::process::id(), nanos);
             let path = base.join(name);
             match crate::agent_session::output_file::create_private_dir(&path) {
                 Ok(()) => return Ok(Self(path)),
@@ -79,7 +79,7 @@ async fn edit_in(base: &Path, command: &str, content: &str) -> ExternalEditorRes
     let failed = |message: String| ExternalEditorResult::Failed(message);
     let directory = match TempDirectory::create(base) {
         Ok(directory) => directory,
-        Err(error) => return file_failed(&error, "mkdtemp", &base.join("pi-editor-XXXXXX")),
+        Err(error) => return file_failed(&error, "mkdtemp", &base.join("alxa-editor-XXXXXX")),
     };
     let path = directory.0.join("prompt.md");
     if let Err(error) = std::fs::write(&path, content) {

@@ -227,7 +227,7 @@ fn session_dir_setting_moves_the_listing_root() {
 #[test]
 fn session_map_round_trips_and_tolerates_bad_files() {
     let root = tempfile::tempdir().unwrap();
-    let store = SessionStore::new(root.path().join("pi-acp/session-map.json"));
+    let store = SessionStore::new(root.path().join("alxa-acp/session-map.json"));
     assert!(store.get("a").is_none());
     store.upsert("a", "/cwd", "/cwd/a.jsonl");
     let stored = store.get("a").unwrap();
@@ -247,7 +247,7 @@ fn session_map_round_trips_and_tolerates_bad_files() {
 #[test]
 fn other_processes_never_read_a_half_written_session_map() {
     let root = tempfile::tempdir().unwrap();
-    let path = root.path().join("pi-acp/session-map.json");
+    let path = root.path().join("alxa-acp/session-map.json");
     // Each store stands for another pi process with its own lock.
     let writers: Vec<_> = (0..4)
         .map(|writer| {
@@ -280,7 +280,7 @@ fn other_processes_never_read_a_half_written_session_map() {
 #[test]
 fn pi_processes_that_share_the_session_map_keep_each_others_sessions() {
     let root = tempfile::tempdir().unwrap();
-    let path = root.path().join("pi-acp/session-map.json");
+    let path = root.path().join("alxa-acp/session-map.json");
     // Each store stands for another pi process with its own lock.
     let writers: Vec<_> = (0..8)
         .map(|writer| {

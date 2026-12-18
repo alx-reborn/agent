@@ -11,7 +11,7 @@ use crate::tools::{PriorContent, too_large_reason};
 
 /// The most file content one snapshot keeps.
 pub const MAX_SNAPSHOT_BYTES: u64 = 256 * 1024 * 1024;
-const UNSEEN: &str = "pi did not see it before the turn (.gitignore excluded it, or pi could not list it)";
+const UNSEEN: &str = "alxa did not see it before the turn (.gitignore excluded it, or alxa could not list it)";
 
 #[derive(Clone, Debug, PartialEq)]
 enum Kept {
@@ -82,7 +82,7 @@ pub fn take(root: &Path) -> Snapshot {
                 }
                 Ok(None) if budget < MAX_CHECKPOINT_FILE_BYTES => metadata(total()),
                 Ok(None) => metadata(too_large_reason(MAX_CHECKPOINT_FILE_BYTES)),
-                Err(error) => metadata(format!("pi could not read it: {error}")),
+                Err(error) => metadata(format!("alxa could not read it: {error}")),
             }
         };
         snapshot.files.insert(path, kept);

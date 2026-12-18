@@ -176,7 +176,7 @@ impl Inner {
     ) -> Result<McpClient, McpError> {
         let options = &self.options;
         let timeout = self.handle().timeout();
-        let mut client_options = McpClientOptions::new("pi", options.client_version.clone());
+        let mut client_options = McpClientOptions::new("alxa", options.client_version.clone());
         client_options.protocol = Some(protocol);
         client_options.request_timeout = Some(timeout);
         client_options.connect_timeout = connect_timeout.map(|connect| connect.min(timeout));

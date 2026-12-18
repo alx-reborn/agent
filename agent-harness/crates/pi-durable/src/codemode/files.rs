@@ -31,7 +31,8 @@ impl OutputFiles {
         if let Some(recorded) = self.api.commit(read, &self.context).await.map_err(|error| error.to_string())? {
             return Ok(recorded);
         }
-        let created = env.create_temp_dir(Some("pi-codemode-"), &self.context).await.map_err(|error| error.message)?;
+        let created =
+            env.create_temp_dir(Some("alxa-codemode-"), &self.context).await.map_err(|error| error.message)?;
         let record = move |tx: Tx| async move {
             let run = tx.doc(&CODEMODE_RUN_DOC, task).await?;
             run.edit(|state| {

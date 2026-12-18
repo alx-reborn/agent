@@ -1,5 +1,5 @@
 //! Permission requests name the MCP tool behind a call by its server's own names, and the calling
-//! tool for nested calls. `_meta.piAcp.clientMcpExposure: "direct"` offers client tools directly.
+//! tool for nested calls. `_meta.alxa.clientMcpExposure: "direct"` offers client tools directly.
 
 use std::sync::{Arc, Mutex};
 
@@ -83,10 +83,10 @@ async fn direct_client_tools_ask_with_their_exact_server_and_tool_names() {
     std::fs::write(root.join("agent/mcp.json"), json!({"mcpServers": {"cfg": {"command": "/bin/never"}}}).to_string())
         .unwrap();
     let mut client = start(&setup);
-    let request = json!({"mcpServers": servers(&names), "_meta": {"piAcp": {"clientMcpExposure": "direct"}}});
+    let request = json!({"mcpServers": servers(&names), "_meta": {"alxa": {"clientMcpExposure": "direct"}}});
     let id = open(&mut client, &work, request).await;
     let requests = prompt(&mut client, &id, |_| "allow").await;
-    let identities: Vec<Value> = requests.iter().map(|request| request["toolCall"]["_meta"]["piAcp"].clone()).collect();
+    let identities: Vec<Value> = requests.iter().map(|request| request["toolCall"]["_meta"]["alxa"].clone()).collect();
     let mut expected: Vec<Value> =
         names.iter().map(|name| json!({"mcp": {"server": name, "tool": "search"}})).collect();
     expected.push(Value::Null);
@@ -120,7 +120,7 @@ async fn nested_codemode_calls_each_ask_and_name_the_codemode_call() {
     })
     .await;
     let metas: Vec<Value> = requests.iter().map(|request| request["toolCall"]["_meta"].clone()).collect();
-    let nested = json!({"piAcp": {"mcp": {"server": "docs", "tool": "search"}, "parentToolCallId": "c1"}});
+    let nested = json!({"alxa": {"mcp": {"server": "docs", "tool": "search"}, "parentToolCallId": "c1"}});
     assert_eq!(metas, [Value::Null, nested.clone(), nested]);
     assert_eq!(requests[0]["toolCall"]["title"], "codemode");
     // The rejected nested call never reached the server; the allowed one did.

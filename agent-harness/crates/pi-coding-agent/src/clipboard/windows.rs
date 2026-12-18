@@ -21,7 +21,7 @@ impl Drop for TempFile {
 }
 
 fn temp_file(extension: &str) -> TempFile {
-    TempFile(std::env::temp_dir().join(format!("pi-wsl-clip-{}.{extension}", random_hex(32))))
+    TempFile(std::env::temp_dir().join(format!("alxa-wsl-clip-{}.{extension}", random_hex(32))))
 }
 
 fn write_private(path: &Path, text: &str) -> std::io::Result<()> {

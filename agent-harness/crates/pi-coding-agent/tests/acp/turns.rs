@@ -80,7 +80,7 @@ async fn sessions_of_one_connection_run_side_by_side_until_closed() {
     let waiting = client.send_request("session/prompt", prompt(&first, "wait")).await;
     client
         .until(|m| {
-            m["params"]["sessionId"] == first.as_str() && m["params"]["update"]["_meta"]["piAcp"]["running"] == true
+            m["params"]["sessionId"] == first.as_str() && m["params"]["update"]["_meta"]["alxa"]["running"] == true
         })
         .await;
 
@@ -133,7 +133,7 @@ async fn cancelling_a_prompt_that_joined_a_run_drops_it() {
         .await;
     let prompt = |text: &str| json!({"sessionId": id, "prompt": [{"type": "text", "text": text}]});
     let pending = client.send_request("session/prompt", prompt("cancel me")).await;
-    client.until(|m| m["params"]["update"]["_meta"]["piAcp"]["running"] == true).await;
+    client.until(|m| m["params"]["update"]["_meta"]["alxa"]["running"] == true).await;
     // pi queues the prompt for the run within this time; the slow tool runs on.
     tokio::time::sleep(std::time::Duration::from_millis(300)).await;
     client.notify("session/cancel", json!({"sessionId": id})).await;
@@ -166,7 +166,7 @@ async fn a_prompt_cancelled_before_pi_took_it_stops_before_its_reply() {
     let prompt = |text: &str| json!({"sessionId": id, "prompt": [{"type": "text", "text": text}]});
     // The input handler holds this prompt; the cancel arrives before pi takes it.
     let pending = client.send_request("session/prompt", prompt("cancel me")).await;
-    client.until(|m| m["params"]["update"]["_meta"]["piAcp"]["running"] == true).await;
+    client.until(|m| m["params"]["update"]["_meta"]["alxa"]["running"] == true).await;
     client.notify("session/cancel", json!({"sessionId": id})).await;
     assert_eq!(client.response(pending).await["result"]["stopReason"], "cancelled");
 

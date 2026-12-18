@@ -36,7 +36,7 @@ pub(crate) async fn usage() -> Result<Vec<UsageWindow>, String> {
                 text.push_str(update.pointer("/content/text").and_then(Value::as_str).unwrap_or_default());
             }
         }
-        (_, Some(id)) => connection.respond_error(id, -32601, "Method not supported by pi"),
+        (_, Some(id)) => connection.respond_error(id, -32601, "Method not supported by alxa"),
         _ => {}
     };
     loop {

@@ -351,7 +351,7 @@ fn dialog_titles_carry_the_message() {
     assert_eq!(title(event("Continue?", "The tests fail.")), "Continue? The tests fail.");
     assert_eq!(title(event("", "Only a message")), "Only a message");
     assert_eq!(title(json!({"method": "select", "title": "Pick one", "options": ["a"]})), "Pick one");
-    assert_eq!(title(json!({"method": "confirm"})), "Pi confirm");
+    assert_eq!(title(json!({"method": "confirm"})), "alxa confirm");
 }
 
 #[tokio::test]
@@ -375,8 +375,8 @@ async fn unsupported_dialogs_are_cancelled_with_a_visible_note() {
     assert_eq!(
         texts,
         [
-            json!("Pi input UI request is not supported in ACP yet; cancelling it."),
-            json!("Pi editor UI request is not supported in ACP yet; cancelling it.")
+            json!("alxa input UI request is not supported in ACP yet; cancelling it."),
+            json!("alxa editor UI request is not supported in ACP yet; cancelling it.")
         ]
     );
 }
@@ -394,9 +394,9 @@ async fn notify_chunks_carry_their_level() {
         f.client.update_bodies(),
         [
             json!({"sessionUpdate": "agent_message_chunk", "content": {"type": "text", "text": "MCP: connection failed"},
-                "_meta": {"piAcp": {"notify": {"level": "error"}}}}),
+                "_meta": {"alxa": {"notify": {"level": "error"}}}}),
             json!({"sessionUpdate": "agent_message_chunk", "content": {"type": "text", "text": "heads up"},
-                "_meta": {"piAcp": {"notify": {"level": "info"}}}}),
+                "_meta": {"alxa": {"notify": {"level": "info"}}}}),
         ]
     );
     assert_eq!(f.backend.ui_responses.lock().unwrap()[0], json!({"id": "n1", "cancelled": true}));

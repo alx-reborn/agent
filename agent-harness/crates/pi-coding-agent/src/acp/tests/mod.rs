@@ -445,7 +445,7 @@ impl Env {
             agent_dir: self.agent_dir(),
             home: self.path().to_path_buf(),
             sessions_root: self.agent_dir().join("sessions"),
-            session_map_path: self.path().join("pi-acp/session-map.json"),
+            session_map_path: self.path().join("alxa-acp/session-map.json"),
             embedded_context: false,
             terminal_launch: TerminalLaunch { command: "pi".into(), args: vec!["--terminal-login".into()] },
             version: "1.2.3".into(),

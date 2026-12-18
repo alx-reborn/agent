@@ -20,10 +20,10 @@ pub const MCP_OUTPUT_MAX_BYTES: usize = 20 * 1024;
 /// The extension includes the dot, like `.txt`.
 pub type OutputSaver = Arc<dyn Fn(&[u8], &str) -> Result<PathBuf, String> + Send + Sync>;
 
-/// Write `data` to a new file only the user can read: `<temp>/pi-mcp-<random hex><extension>`.
+/// Write `data` to a new file only the user can read: `<temp>/alxa-mcp-<random hex><extension>`.
 pub fn save_to_temp_file(data: &[u8], extension: &str) -> Result<PathBuf, String> {
     let name: String = random_bytes::<8>().iter().map(|byte| format!("{byte:02x}")).collect();
-    let path = std::env::temp_dir().join(format!("pi-mcp-{name}{extension}"));
+    let path = std::env::temp_dir().join(format!("alxa-mcp-{name}{extension}"));
     let mut options = std::fs::OpenOptions::new();
     options.write(true).create_new(true);
     #[cfg(unix)]

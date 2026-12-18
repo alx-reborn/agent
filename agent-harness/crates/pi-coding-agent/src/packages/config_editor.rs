@@ -176,9 +176,9 @@ impl ConfigEditor {
             .collect();
         let [(g, s, i, item)] = matches.as_slice() else {
             return Err(if matches.is_empty() {
-                format!("Extension not found: {reference}. Use pi extensions list or install it first.")
+                format!("Extension not found: {reference}. Use alxa extensions list or install it first.")
             } else {
-                format!("Ambiguous extension: {reference}. Use the full path from pi extensions list.")
+                format!("Ambiguous extension: {reference}. Use the full path from alxa extensions list.")
             });
         };
         if !self.can_toggle(item) {

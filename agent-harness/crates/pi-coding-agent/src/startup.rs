@@ -80,7 +80,7 @@ pub async fn self_update_command(
             0
         }
         Err(UpdateError::Unsupported(message)) => {
-            let _ = writeln!(err, "error: pi cannot self-update this installation.");
+            let _ = writeln!(err, "error: alxa cannot self-update this installation.");
             let _ = writeln!(err, "{message}");
             let _ = writeln!(err, "Installed at: {}", options.executable.display());
             1

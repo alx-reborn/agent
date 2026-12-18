@@ -36,7 +36,7 @@ fn io_error(error: std::io::Error, what: &str) -> JsError {
 fn bootstrap_dir(cache_dir: Option<&Path>) -> Result<(PathBuf, Option<tempfile::TempDir>), JsError> {
     let Some(base) = cache_dir else {
         let temp = tempfile::Builder::new()
-            .prefix("pi-js-node-")
+            .prefix("alxa-js-node-")
             .tempdir()
             .map_err(|error| io_error(error, "create the bootstrap directory"))?;
         return Ok((temp.path().to_path_buf(), Some(temp)));

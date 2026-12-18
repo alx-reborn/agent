@@ -27,7 +27,7 @@ pub const FIRST_TIME_SETUP_QUESTION: &str = "Opt-in to anonymous usage data shar
 
 const ANALYTICS_OPTIONS: [(bool, &str); 2] = [(true, "Share anonymous usage data"), (false, "Don't share")];
 
-const ANALYTICS_DESCRIPTION: &str = "Opting in stores a tracking identifier in settings.json and enables anonymous\nusage analytics. This helps us to better debug, reproduce, and resolve issues\nand bugs within Pi. You can observe what is shared using /privacy and make\nchanges anytime in settings.json.";
+const ANALYTICS_DESCRIPTION: &str = "Opting in stores a tracking identifier in settings.json and enables anonymous\nusage analytics. This helps us to better debug, reproduce, and resolve issues\nand bugs within alxa. You can observe what is shared using /privacy and make\nchanges anytime in settings.json.";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Step {

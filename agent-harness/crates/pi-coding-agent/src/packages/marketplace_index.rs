@@ -158,13 +158,16 @@ struct SchemaProbe {
 pub(crate) fn parse_index(body: &[u8], url: &str, expected_tag: Option<&str>) -> anyhow::Result<MarketplaceIndex> {
     let probe: SchemaProbe = serde_json::from_slice(body).context("Marketplace index is not valid JSON")?;
     if probe.schema_version != SUPPORTED_SCHEMA_VERSION {
-        bail!("Marketplace index schema {} is not supported. Update pi to use this marketplace.", probe.schema_version);
+        bail!(
+            "Marketplace index schema {} is not supported. Update alxa to use this marketplace.",
+            probe.schema_version
+        );
     }
     let mut index: MarketplaceIndex = serde_json::from_slice(body).context("Marketplace index is not valid")?;
     index.url = url.to_string();
     if index.protocol_version != SUPPORTED_PROTOCOL_VERSION {
         bail!(
-            "Marketplace extensions use protocol {}. This pi supports protocol {SUPPORTED_PROTOCOL_VERSION}. Update pi.",
+            "Marketplace extensions use protocol {}. This alxa supports protocol {SUPPORTED_PROTOCOL_VERSION}. Update alxa.",
             index.protocol_version
         );
     }

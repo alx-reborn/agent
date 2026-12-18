@@ -389,7 +389,7 @@ fn resolve_startup_cwd(result: std::io::Result<PathBuf>) -> anyhow::Result<PathB
 async fn start(raw: Vec<String>, structures: Structures) -> anyhow::Result<i32> {
     reset_timings(pi_coding_agent::diagnostics::timings::MAIN);
     set_child_process_env("PI_CODING_AGENT", "true");
-    set_child_process_env("AI_AGENT", "pi");
+    set_child_process_env("AI_AGENT", "alxa");
     if raw.iter().any(|arg| arg == "--offline") || env_flag("PI_OFFLINE") {
         set_child_process_env("PI_OFFLINE", "1");
         set_child_process_env("PI_SKIP_VERSION_CHECK", "1");

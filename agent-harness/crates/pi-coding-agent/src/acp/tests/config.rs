@@ -309,7 +309,7 @@ async fn new_session_publishes_usage_and_commands_after_the_response() {
     let handled = agent.new_session(request).await.unwrap();
     assert!(client.of_kind("usage_update").is_empty());
     let response = run_after(handled).await;
-    assert_eq!(response["_meta"]["piAcp"]["startupInfo"], Value::Null, "quietStartup without an update notice");
+    assert_eq!(response["_meta"]["alxa"]["startupInfo"], Value::Null, "quietStartup without an update notice");
     assert_eq!(client.kinds(), ["usage_update", "available_commands_update"]);
     assert_eq!(client.update_bodies()[0], json!({"sessionUpdate": "usage_update", "used": 1_234, "size": 100_000}));
     let names: Vec<Value> =
@@ -365,6 +365,6 @@ async fn load_advertises_the_exact_levels_too() {
         assert_eq!(result["modes"]["currentModeId"], "auto");
         assert_eq!(option(&result["configOptions"], "thought_level")["currentValue"], last);
         assert_eq!(values(option(&result["configOptions"], "thought_level")), levels);
-        assert_eq!(result["_meta"]["piAcp"]["startupInfo"], Value::Null);
+        assert_eq!(result["_meta"]["alxa"]["startupInfo"], Value::Null);
     }
 }

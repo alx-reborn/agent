@@ -1,4 +1,4 @@
-//! `_meta.piAcp.clientMcpExposure`: `"direct"` applies to every client server; other values fail before
+//! `_meta.alxa.clientMcpExposure`: `"direct"` applies to every client server; other values fail before
 //! anything closes or starts; a session reopened without `session/load` gets neither servers nor exposure.
 
 use std::sync::atomic::Ordering;
@@ -26,21 +26,21 @@ fn exposures(servers: &ClientMcpServers) -> Vec<Option<McpExposure>> {
 
 fn invalid() -> Vec<Value> {
     vec![
-        json!({"piAcp": {"clientMcpExposure": "codemode"}}),
-        json!({"piAcp": {"clientMcpExposure": "Direct"}}),
-        json!({"piAcp": {"clientMcpExposure": true}}),
-        json!({"piAcp": "direct"}),
-        json!({"piAcp": null}),
+        json!({"alxa": {"clientMcpExposure": "codemode"}}),
+        json!({"alxa": {"clientMcpExposure": "Direct"}}),
+        json!({"alxa": {"clientMcpExposure": true}}),
+        json!({"alxa": "direct"}),
+        json!({"alxa": null}),
     ]
 }
 
 #[test]
 fn only_direct_is_accepted_and_it_applies_to_every_client_server() {
     let list: Vec<McpServer> = serde_json::from_value(json!([stdio("a"), stdio("b")])).unwrap();
-    for absent in [None, meta(json!({"other": 1})), meta(json!({"piAcp": {}}))] {
+    for absent in [None, meta(json!({"other": 1})), meta(json!({"alxa": {}}))] {
         assert_eq!(exposures(&ClientMcpServers::from_request(&list, absent.as_ref()).unwrap()), [None, None]);
     }
-    let direct = meta(json!({"piAcp": {"clientMcpExposure": "direct"}}));
+    let direct = meta(json!({"alxa": {"clientMcpExposure": "direct"}}));
     let servers = ClientMcpServers::from_request(&list, direct.as_ref()).unwrap();
     assert_eq!(exposures(&servers), [Some(McpExposure::Direct); 2]);
     for value in invalid() {
@@ -79,7 +79,7 @@ async fn the_exposure_is_not_kept_for_a_session_reopened_without_load() {
     let agent = env.agent(FakeClient::new(), factory.clone());
     let file = env.work().join("stored.jsonl");
     agent.store.upsert("stored", &env.work().display().to_string(), &file.display().to_string());
-    let direct = json!({"piAcp": {"clientMcpExposure": "direct"}});
+    let direct = json!({"alxa": {"clientMcpExposure": "direct"}});
     let load = json!({"sessionId": "stored", "cwd": env.work(), "mcpServers": [stdio("docs")], "_meta": direct});
     agent.load_session(serde_json::from_value(load).unwrap()).await.unwrap();
     agent.close("stored").await;

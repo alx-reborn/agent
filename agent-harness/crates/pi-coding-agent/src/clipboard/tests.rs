@@ -361,7 +361,7 @@ fn saves_pasted_images_with_their_extension() {
     let image = ClipboardImage { bytes: vec![1, 2, 3], mime_type: "image/jpeg".into() };
     let path = save_clipboard_image(&image).unwrap();
     let name = path.file_name().unwrap().to_str().unwrap().to_string();
-    assert!(name.starts_with("pi-clipboard-") && name.ends_with(".jpg"), "{name}");
+    assert!(name.starts_with("alxa-clipboard-") && name.ends_with(".jpg"), "{name}");
     assert_eq!(std::fs::read(&path).unwrap(), [1, 2, 3]);
     std::fs::remove_file(path).unwrap();
 }

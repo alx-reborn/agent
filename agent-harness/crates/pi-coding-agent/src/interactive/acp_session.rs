@@ -182,7 +182,7 @@ impl InteractiveMode {
         let confirmed = std::iter::once(level).chain(ThinkingLevel::ALL.iter().copied()).find(|&l| maps_to(l));
         if confirmed.is_none() {
             self.show_error(&format!(
-                "{} reports thinking level \"{current}\", which no pi level maps to",
+                "{} reports thinking level \"{current}\", which no alxa level maps to",
                 model.provider
             ));
         }

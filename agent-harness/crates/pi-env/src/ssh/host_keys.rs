@@ -25,7 +25,7 @@ fn io_error(error: std::io::Error) -> SshError {
 /// the same route as real connections. Showing a fingerprint is not authentication: compare it with one obtained out
 /// of band before accepting it.
 pub async fn scan_host_key(target: &SshTarget) -> Result<ScannedHostKey, SshError> {
-    let directory = std::env::temp_dir().join(format!("pi-env-hostkey-{}", random_hex(6)));
+    let directory = std::env::temp_dir().join(format!("alxa-env-hostkey-{}", random_hex(6)));
     tokio::fs::create_dir_all(&directory).await.map_err(io_error)?;
     let result = scan_into(target, &directory).await;
     let _ = tokio::fs::remove_dir_all(&directory).await;

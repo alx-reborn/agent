@@ -251,7 +251,7 @@ impl AcpAgent {
             .mcp_capabilities(McpCapabilities::new().http(true).sse(false))
             .prompt_capabilities(prompt)
             .session_capabilities(sessions);
-        let meta = json!({"piAcp": {"exactMcpPreapproval": true}});
+        let meta = json!({"alxa": {"exactMcpPreapproval": true}});
         InitializeResponse::new(ProtocolVersion::V1)
             .agent_info(Implementation::new(APP_NAME, self.options.version.clone()).title(APP_NAME))
             .auth_methods(auth_methods(supports_meta, &self.options.terminal_launch))
@@ -340,7 +340,7 @@ impl AcpAgent {
             "configOptions": configuration.config_options,
             "models": configuration.models,
             "modes": configuration.modes,
-            "_meta": {"piAcp": {"startupInfo": if prelude.is_empty() { Value::Null } else { json!(prelude) }}},
+            "_meta": {"alxa": {"startupInfo": if prelude.is_empty() { Value::Null } else { json!(prelude) }}},
         });
         let (agent, cwd) = (self.this(), params.cwd.clone());
         let after = async move {

@@ -98,7 +98,7 @@ pub fn inbound() -> Vec<(&'static str, String)> {
         ("initialize_bad_meta", parse(json!({"protocolVersion": 1, "_meta": 5}), initialize_params)),
         ("initialize_null_meta", parse(json!({"protocolVersion": 1, "_meta": null}), initialize_params)),
         ("new_session", parse(new(json!([stdio, http])), new_session)),
-        ("new_session_meta", parse(json!({"cwd": "/w", "mcpServers": [], "additionalDirectories": ["/x"], "_meta": {"piAcp": {"clientMcpExposure": "direct"}}}), new_session)),
+        ("new_session_meta", parse(json!({"cwd": "/w", "mcpServers": [], "additionalDirectories": ["/x"], "_meta": {"alxa": {"clientMcpExposure": "direct"}}}), new_session)),
         ("new_session_no_servers", parse(json!({"cwd": "/w"}), new_session)),
         ("new_session_no_cwd", parse(json!({"mcpServers": []}), new_session)),
         ("new_session_bad_dirs", parse(json!({"cwd": "/w", "mcpServers": [], "additionalDirectories": "/x"}), new_session)),

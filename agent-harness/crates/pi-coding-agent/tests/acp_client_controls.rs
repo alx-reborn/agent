@@ -91,5 +91,5 @@ async fn discovery_and_controls_work_before_the_first_prompt() {
     session.shutdown().await;
     assert!(acp::session_info("controls-acp", &id).is_none());
     let error = acp::open_session("controls-acp", &id).await.unwrap_err();
-    assert!(error.contains("not a live pi session"), "{error}");
+    assert!(error.contains("not a live alxa session"), "{error}");
 }

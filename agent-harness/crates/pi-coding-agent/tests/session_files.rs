@@ -112,7 +112,7 @@ fn rejects_or_repairs_unusable_session_files() {
         let path = dir.path().join(name);
         std::fs::write(&path, content).unwrap();
         let error = SessionManager::open_with(&path, Some(dir.path()), None).unwrap_err().to_string();
-        assert_eq!(error, format!("Session file is not a valid pi session: {}", path.display()));
+        assert_eq!(error, format!("Session file is not a valid alxa session: {}", path.display()));
         assert_eq!(std::fs::read_to_string(&path).unwrap(), content);
     }
     let missing = dir.path().join("new.jsonl");

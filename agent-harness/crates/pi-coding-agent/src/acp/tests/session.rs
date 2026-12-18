@@ -107,7 +107,7 @@ async fn concurrent_prompts_queue_until_the_turn_settles() {
         client
             .update_bodies()
             .iter()
-            .any(|update| update["_meta"]["piAcp"] == json!({"queueDepth": 1, "running": true}))
+            .any(|update| update["_meta"]["alxa"] == json!({"queueDepth": 1, "running": true}))
     );
     finish_run(&session, &backend).await;
     assert_eq!(first.await.unwrap().unwrap(), TurnEnd::EndTurn);
@@ -122,7 +122,7 @@ async fn concurrent_prompts_queue_until_the_turn_settles() {
     finish_run(&session, &backend).await;
     assert_eq!(second.await.unwrap().unwrap(), TurnEnd::EndTurn);
     let last = client.update_bodies().pop().unwrap();
-    assert_eq!(last["_meta"]["piAcp"], json!({"queueDepth": 0, "running": false}));
+    assert_eq!(last["_meta"]["alxa"], json!({"queueDepth": 0, "running": false}));
 }
 
 #[tokio::test]
@@ -323,7 +323,7 @@ async fn rejected_prompts_fail_with_pis_message_or_require_auth() {
     let error = session.prompt("b".into(), Vec::new(), None).await.unwrap_err();
     assert_eq!(crate::acp::errors::code(&error), -32000);
     let last = client.update_bodies().pop().unwrap();
-    assert_eq!(last["_meta"]["piAcp"], json!({"queueDepth": 0, "running": false}));
+    assert_eq!(last["_meta"]["alxa"], json!({"queueDepth": 0, "running": false}));
 }
 
 #[tokio::test]

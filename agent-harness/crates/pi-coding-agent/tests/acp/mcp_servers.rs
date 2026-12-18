@@ -114,7 +114,7 @@ async fn client_servers_work_after_new_and_load_and_stay_off_disk() {
     assert_eq!(std::fs::read_to_string(work.join(".alx/mcp.json")).unwrap(), project_config);
     for (place, text) in [
         ("agent dir", all_text(&root.join("agent"))),
-        ("session map", all_text(&root.join("pi-acp"))),
+        ("session map", all_text(&root.join("alxa-acp"))),
         ("messages to the client", serde_json::to_string(&client.seen).unwrap()),
     ] {
         assert!(!text.contains(SECRET), "{place} holds a client value");
@@ -163,7 +163,7 @@ async fn an_http_server_with_an_authorization_header_works_after_new_and_load() 
     let url = format!("{}/mcp/agents?callerAgentId=agent-1", server.url);
     let servers = json!([{"type": "http", "name": "paseo", "url": url,
         "headers": [{"name": "Authorization", "value": format!("Bearer {SECRET}")}]}]);
-    let meta = json!({"piAcp": {"clientMcpExposure": "direct"}});
+    let meta = json!({"alxa": {"clientMcpExposure": "direct"}});
     let created = client.request("session/new", json!({"cwd": work, "mcpServers": servers, "_meta": meta})).await;
     let id = created["result"]["sessionId"].as_str().unwrap_or_else(|| panic!("{created}")).to_string();
     let prompt = json!({"sessionId": id, "prompt": [{"type": "text", "text": "Which agents run?"}]});
@@ -187,7 +187,8 @@ async fn an_http_server_with_an_authorization_header_works_after_new_and_load() 
         assert_eq!(call.target, "/mcp/agents?callerAgentId=agent-1");
         assert_eq!(call.header("authorization"), Some(format!("Bearer {SECRET}").as_str()));
     }
-    for (place, text) in [("agent dir", all_text(&root.join("agent"))), ("session map", all_text(&root.join("pi-acp")))]
+    for (place, text) in
+        [("agent dir", all_text(&root.join("agent"))), ("session map", all_text(&root.join("alxa-acp")))]
     {
         assert!(!text.contains(SECRET), "{place} holds a client value");
     }
@@ -250,7 +251,7 @@ async fn mcp_is_advertised_and_answers_without_a_model_call() {
     let response = client.request("session/prompt", prompt).await;
     assert_eq!(response["result"]["stopReason"], "end_turn", "{response}");
     let notices: Vec<Value> =
-        client.updates(&id).into_iter().filter(|update| update["_meta"]["piAcp"]["notify"].is_object()).collect();
+        client.updates(&id).into_iter().filter(|update| update["_meta"]["alxa"]["notify"].is_object()).collect();
     assert!(notices.iter().any(|notice| notice["content"]["text"].as_str().unwrap().contains("docs")), "{notices:?}");
     assert!(setup.provider.requests().is_empty());
 }

@@ -136,7 +136,7 @@ impl AcpAgent {
             "configOptions": configuration.config_options,
             "models": configuration.models,
             "modes": configuration.modes,
-            "_meta": {"piAcp": {"startupInfo": null}},
+            "_meta": {"alxa": {"startupInfo": null}},
         });
         let (agent, cwd) = (self.this(), params.cwd.clone());
         let after = async move {

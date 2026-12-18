@@ -200,7 +200,7 @@ impl OpenAIChatGPTOAuth {
         let server = LoopbackServer::bind(&self.hooks.callback_host(), self.callback_port, handler).await.map_err(|error| {
             if error.kind() == std::io::ErrorKind::AddrInUse {
                 AuthError::other(format!(
-                    "Port {} is in use, probably by an unfinished login in another pi session or by the Codex CLI. Cancel that login and try again.",
+                    "Port {} is in use, probably by an unfinished login in another alxa session or by the Codex CLI. Cancel that login and try again.",
                     self.callback_port
                 ))
             } else {
