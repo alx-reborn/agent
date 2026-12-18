@@ -12,6 +12,7 @@ mod checkpoint_socket;
 mod compaction;
 mod compaction_socket;
 pub mod context_breakdown;
+mod context_socket;
 pub mod events;
 mod export_tools;
 mod extension_hooks;
@@ -58,6 +59,7 @@ pub use self::builtins::{BUILTIN_EXTENSIONS, McpSessionOptions, NotifyFn, Notify
 pub use self::cache::CacheWarmingDecider;
 pub use self::checkpoint_socket::{Checkpointer, Rewound};
 pub use self::compaction_socket::{Compactor, DefaultCompactor};
+pub use self::context_socket::{ChatHistory, DefaultPrompt, Memory, Prompt};
 pub use self::events::{AgentSessionEvent, CompactionReason, SummarizationSource, compaction_result_json};
 pub use self::extension_hooks::RequestHooksSlot;
 pub use self::file_checkpoints::{
@@ -145,6 +147,8 @@ pub(crate) struct RunState {
     pub next_bash: u64,
     /// Prompt options of the active run.
     pub run_prompt: Option<BuildSystemPromptOptions>,
+    /// ALX: the timestamp of the current run's prompt, for a session without memory.
+    pub run_since: Option<i64>,
     /// The failed response the next request retries (upstream `_failedResponse`).
     pub failed_response: Option<AssistantMessage>,
     /// Why routing the current request failed; its stream ends with this error.

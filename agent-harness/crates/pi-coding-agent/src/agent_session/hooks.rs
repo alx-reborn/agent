@@ -147,6 +147,7 @@ fn transform_context_hook(weak: Weak<AgentSession>) -> TransformContextFn {
         let weak = weak.clone();
         async move {
             let Some(session) = weak.upgrade() else { return messages };
+            let messages = session.recall(messages);
             let messages = session.extension_context(messages).await;
             let messages = hide_tool_declarations(messages, &session.hidden_declarations());
             let forced = lock(&session.state).run_prompt.as_ref().and_then(|run| run.force_system_prompt.clone());

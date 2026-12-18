@@ -7,6 +7,7 @@ mod codemode;
 mod codemode_store;
 mod compaction;
 mod compaction_socket;
+mod context_socket;
 pub(crate) mod harness;
 pub(crate) mod http_mock;
 mod llama;

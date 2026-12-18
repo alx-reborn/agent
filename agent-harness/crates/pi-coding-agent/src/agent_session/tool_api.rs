@@ -11,9 +11,7 @@ use pi_ai::{Message, SystemMessage, UserContent};
 use super::tools::{ActiveSelection, ToolInfo, ToolSource, prompt_options};
 use super::{AgentSession, lock};
 use crate::settings::tools::apply_tool_modifiers;
-use crate::system_prompt::{
-    BuildSystemPromptOptions, build_system_prompt_sections, diff_system_prompt_sections, render_system_prompt,
-};
+use crate::system_prompt::{BuildSystemPromptOptions, diff_system_prompt_sections};
 
 impl AgentSession {
     /// Names of the active tools, which are the tools declared to the model. Tools with
@@ -199,7 +197,7 @@ impl AgentSession {
 
     /// The current system prompt text, including changes not yet sent to the model.
     pub fn system_prompt(&self) -> String {
-        render_system_prompt(&self.effective_prompt_options()).unwrap_or_default()
+        self.render_prompt(&self.effective_prompt_options()).unwrap_or_default()
     }
 
     /// Run the asynchronous `prepare_loadout` hooks of the tools `selected` declares, before
@@ -229,7 +227,7 @@ impl AgentSession {
         self.sync_agent_tools();
         let current = current_system_message(messages);
         let previous = current.and_then(|system| system.sections).unwrap_or_default();
-        let wanted = build_system_prompt_sections(&options).unwrap_or_default();
+        let wanted = self.prompt_sections(&options).unwrap_or_default();
         let sections = diff_system_prompt_sections(&previous, &wanted);
         let (added, removed) = tool_state_changes(&current_tools(messages), &declared);
         if sections.is_none() && added.is_empty() && removed.is_empty() {

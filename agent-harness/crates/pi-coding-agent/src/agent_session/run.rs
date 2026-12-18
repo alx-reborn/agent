@@ -22,6 +22,7 @@ impl AgentSession {
         // Compaction before the prompt may have scheduled a retry; the new prompt replaces it.
         lock(&self.state).failed_response = None;
         self.reset_run_turns();
+        lock(&self.state).run_since = messages.iter().find_map(super::context_socket::timestamp);
         self.record_selection();
         let mut result = self.drive_run(messages).await;
         let (aborted, late_messages) = loop {

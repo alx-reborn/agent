@@ -4,7 +4,9 @@
 
 use std::sync::Arc;
 
-use super::{Check, DefaultToolbox, ExtensionToolHooks, ToolHooks, Toolbox};
+use super::{
+    ChatHistory, Check, DefaultPrompt, DefaultToolbox, ExtensionToolHooks, Memory, Prompt, ToolHooks, Toolbox,
+};
 
 #[derive(Clone)]
 pub struct Pieces {
@@ -14,6 +16,10 @@ pub struct Pieces {
     pub tool_hooks: Option<Arc<dyn ToolHooks>>,
     /// Verification, run in order. Empty by default.
     pub checks: Vec<Arc<dyn Check>>,
+    /// The system prompt; `None` sends none.
+    pub prompt: Option<Arc<dyn Prompt>>,
+    /// What the model is given of the conversation; `None` gives it the current run only.
+    pub memory: Option<Arc<dyn Memory>>,
 }
 
 impl Default for Pieces {
@@ -22,6 +28,8 @@ impl Default for Pieces {
             toolbox: Some(Arc::new(DefaultToolbox)),
             tool_hooks: Some(Arc::new(ExtensionToolHooks)),
             checks: Vec::new(),
+            prompt: Some(Arc::new(DefaultPrompt)),
+            memory: Some(Arc::new(ChatHistory)),
         }
     }
 }

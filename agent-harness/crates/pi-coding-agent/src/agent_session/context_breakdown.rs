@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 use super::tools::ToolSource;
 use super::{AgentSession, lock};
 use crate::compaction::estimate_tokens;
-use crate::system_prompt::{SystemPromptState, build_system_prompt_state, sections_to_json};
+use crate::system_prompt::{SystemPromptState, sections_to_json};
 
 /// Where a declared tool comes from, for the breakdown.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -140,7 +140,8 @@ impl AgentSession {
 
     /// The estimated breakdown of the next request (pi-rust extension).
     pub fn context_breakdown(&self) -> ContextBreakdown {
-        let prompt = build_system_prompt_state(&self.effective_prompt_options())
+        let prompt = self
+            .prompt_state(&self.effective_prompt_options())
             .unwrap_or(SystemPromptState { content: String::new(), sections: None });
         context_breakdown(&prompt, &self.declared_tools_by_origin(), &self.messages())
     }
