@@ -5,7 +5,7 @@ use std::path::Path;
 
 use super::mode::InteractiveMode;
 use super::util::format_path_relative_to_cwd_or_absolute;
-use crate::agent_session::{UndoReport, UndoSkip};
+use crate::agent_session::{Rewound, UndoReport, UndoSkip};
 use crate::extension_ui::{DialogOptions, ExtensionUi};
 use crate::theme::{ThemeColor, theme};
 
@@ -43,21 +43,24 @@ pub(super) fn undo_summary(report: &UndoReport, cwd: &Path) -> Vec<Line> {
 impl InteractiveMode {
     pub(super) fn handle_undo_command(&self) {
         let session = self.session();
+        let Some(checkpointer) = session.checkpointer() else {
+            return self.show_status("Nothing to undo: this session has no checkpoints.");
+        };
         if session.is_streaming() {
             return self
                 .show_warning("Wait for the current response to finish, or press Esc to abort it, before /undo.");
         }
-        let candidates = session.undo_candidates();
-        if candidates.is_empty() {
-            return self.show_status("Nothing to undo: no edit or write tool changes recorded in this session.");
+        if session.undoable_prompts() == 0 {
+            return self.show_status(&checkpointer.nothing_to_undo());
         }
+        let candidates = session.undo_candidates();
         let unreported: Vec<String> = candidates
             .iter()
             .filter(|candidate| candidate.detected)
             .map(|candidate| format_path_relative_to_cwd_or_absolute(&candidate.path, session.cwd()))
             .collect();
         if unreported.is_empty() {
-            return self.show_undo_report(session.undo_file_changes());
+            return self.show_rewound(session.rewind(true));
         }
         self.spawn(move |mode| async move {
             let title = format!(
@@ -70,13 +73,16 @@ impl InteractiveMode {
                 return mode.show_status("Undo cancelled");
             };
             let session = mode.session();
-            mode.show_undo_report(session.undo_file_changes_with(choice == RESTORE_ALL));
+            mode.show_rewound(session.rewind(choice == RESTORE_ALL));
         });
     }
 
-    fn show_undo_report(&self, report: Option<UndoReport>) {
-        let Some(report) = report else { return };
-        let lines = undo_summary(&report, self.session().cwd());
+    fn show_rewound(&self, rewound: Option<Rewound>) {
+        let lines = match rewound {
+            Some(Rewound::Files(report)) => undo_summary(&report, self.session().cwd()),
+            Some(Rewound::Other(lines)) => lines.into_iter().map(|line| (ThemeColor::Accent, line)).collect(),
+            None => return,
+        };
         self.add_spacer();
         self.add_text(
             move || lines.iter().map(|(color, text)| theme().fg(*color, text)).collect::<Vec<_>>().join("\n"),

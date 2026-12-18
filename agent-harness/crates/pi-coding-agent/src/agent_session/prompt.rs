@@ -231,7 +231,9 @@ impl AgentSession {
             state.run_active = true;
             state.runs_started += 1;
         }
-        self.file_checkpoints.begin_prompt(&self.session_id());
+        if let Some(checkpointer) = self.checkpointer() {
+            checkpointer.begin_prompt(self);
+        }
         self.notify_idle();
         let messages = self.prepare_run(&trigger).await;
         // Messages held while the run was starting go before its starting messages, as they would

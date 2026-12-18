@@ -7,7 +7,7 @@ use std::io::{ErrorKind, Read};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard, Weak};
 
-use super::{AgentSession, lock};
+use super::{AgentSession, Checkpointer, Rewound, lock};
 use crate::tools::{FileChangeRecorder, PriorContent, SharedFileChangeRecorder, too_large_reason};
 
 /// Prompts whose changes `/undo` can restore.
@@ -291,22 +291,29 @@ fn write_restored(path: &Path, bytes: &[u8], was_deleted: bool) -> std::io::Resu
     std::fs::write(path, bytes)
 }
 
-/// Forwards the changes of the session's tools to its checkpoints.
+/// Forwards the changes of the session's tools to its [`Checkpointer`].
 struct SessionRecorder(Weak<AgentSession>);
+
+impl SessionRecorder {
+    fn target(&self) -> Option<(Arc<AgentSession>, Arc<dyn Checkpointer>)> {
+        let session = self.0.upgrade()?;
+        let checkpointer = session.checkpointer()?;
+        Some((session, checkpointer))
+    }
+}
 
 impl FileChangeRecorder for SessionRecorder {
     fn wants_prior(&self, path: &Path) -> bool {
-        let Some(session) = self.0.upgrade() else { return false };
-        session.file_checkpoints.wants_prior(&session.session_id(), path)
+        self.target().is_some_and(|(session, checkpointer)| checkpointer.wants_prior(&session, path))
     }
 
     fn max_prior_bytes(&self) -> u64 {
-        self.0.upgrade().map_or(MAX_CHECKPOINT_FILE_BYTES, |session| session.file_checkpoints.max_file_bytes())
+        self.target().map_or(MAX_CHECKPOINT_FILE_BYTES, |(_, checkpointer)| checkpointer.max_prior_bytes())
     }
 
     fn record(&self, path: &Path, prior: Option<PriorContent>, written: &[u8]) {
-        if let Some(session) = self.0.upgrade() {
-            session.file_checkpoints.record(&session.session_id(), path, prior, written);
+        if let Some((session, checkpointer)) = self.target() {
+            checkpointer.record(&session, path, prior, Written::Bytes(written), false);
         }
     }
 }
@@ -319,30 +326,41 @@ pub(crate) fn session_recorder(session: Weak<AgentSession>) -> SharedFileChangeR
 impl AgentSession {
     /// Restore the files the edit and write tools changed during the newest prompt that changed
     /// any (pi-rust extension behind `/undo`). Call it while no run is active. `None` when no
-    /// prompt of this session changed files.
+    /// prompt of this session changed files. It reports file rewinds only; use [`Self::rewind`]
+    /// for any [`Checkpointer`].
     pub fn undo_file_changes(&self) -> Option<UndoReport> {
-        self.file_checkpoints.undo(&self.session_id())
+        self.undo_file_changes_with(true)
     }
 
     /// [`Self::undo_file_changes`]; without `detected`, the changes that an ACP agent did not
     /// report stay as they are.
     pub fn undo_file_changes_with(&self, detected: bool) -> Option<UndoReport> {
-        self.file_checkpoints.undo_with(&self.session_id(), detected)
+        match self.rewind(detected)? {
+            Rewound::Files(report) => Some(report),
+            Rewound::Other(_) => None,
+        }
+    }
+
+    /// Rewind the newest checkpoint (see [`Checkpointer::rewind`]).
+    pub fn rewind(&self, unreported: bool) -> Option<Rewound> {
+        self.checkpointer()?.rewind(self, unreported)
     }
 
     /// The files that [`Self::undo_file_changes`] would restore.
     pub fn undo_candidates(&self) -> Vec<UndoCandidate> {
-        self.file_checkpoints.candidates(&self.session_id())
+        self.checkpointer().map_or_else(Vec::new, |checkpointer| checkpointer.candidates(self))
     }
 
-    /// Records a change of an ACP turn for `/undo` (see [`FileCheckpoints::record_change`]).
+    /// Records a change of an ACP turn for `/undo` (see [`Checkpointer::record`]).
     pub(crate) fn record_file_change(&self, path: &Path, prior: PriorContent, written: Written<'_>, detected: bool) {
-        self.file_checkpoints.record_change(&self.session_id(), path, Some(prior), written, detected);
+        if let Some(checkpointer) = self.checkpointer() {
+            checkpointer.record(self, path, Some(prior), written, detected);
+        }
     }
 
     /// Prompts whose file changes [`Self::undo_file_changes`] can restore.
     pub fn undoable_prompts(&self) -> usize {
-        self.file_checkpoints.prompt_count(&self.session_id())
+        self.checkpointer().map_or(0, |checkpointer| checkpointer.prompt_count(self))
     }
 
     /// The recorder for built-in tools that run outside the session's tool set.

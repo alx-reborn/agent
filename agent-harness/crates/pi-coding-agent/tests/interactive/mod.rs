@@ -2,6 +2,7 @@
 
 mod acp;
 mod chat_style;
+mod checkpoint_socket;
 mod components;
 mod components_b;
 mod components_c;

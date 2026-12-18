@@ -8,6 +8,7 @@ pub mod bash;
 mod boundary;
 pub mod builtins;
 mod cache;
+mod checkpoint_socket;
 mod compaction;
 mod compaction_socket;
 pub mod context_breakdown;
@@ -53,11 +54,12 @@ pub use self::bash::BashResult;
 pub(crate) use self::builtins::factory_definition;
 pub use self::builtins::{BUILTIN_EXTENSIONS, McpSessionOptions, NotifyFn, NotifyLevel};
 pub use self::cache::CacheWarmingDecider;
+pub use self::checkpoint_socket::{Checkpointer, Rewound};
 pub use self::compaction_socket::{Compactor, DefaultCompactor};
 pub use self::events::{AgentSessionEvent, CompactionReason, SummarizationSource, compaction_result_json};
 pub use self::extension_hooks::RequestHooksSlot;
 pub use self::file_checkpoints::{
-    MAX_CHECKPOINT_FILE_BYTES, MAX_UNDO_PROMPTS, UndoCandidate, UndoReport, UndoSkip, Written,
+    FileCheckpoints, MAX_CHECKPOINT_FILE_BYTES, MAX_UNDO_PROMPTS, UndoCandidate, UndoReport, UndoSkip, Written,
 };
 pub use self::llama_api::LlamaProgressFn;
 pub use self::model::ModelCycleResult;
@@ -177,8 +179,8 @@ pub struct AgentSession {
     compactor: Mutex<Option<Arc<dyn Compactor>>>,
     /// The extensions provider request hooks reach; shared with `stream_fn`.
     request_hooks: RequestHooksSlot,
-    /// Files the edit and write tools changed, per prompt, for `/undo`.
-    file_checkpoints: file_checkpoints::FileCheckpoints,
+    /// ALX: what records and rewinds for `/undo`; `None` records nothing.
+    checkpointer: Mutex<Option<Arc<dyn Checkpointer>>>,
     /// The last [`Self::context_usage`] and what it depends on (pi-rust): native extensions read
     /// it with every event.
     context_usage_cache: Mutex<Option<(tree::UsageKey, Option<crate::compaction::ContextUsage>)>>,

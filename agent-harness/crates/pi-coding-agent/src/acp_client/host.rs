@@ -260,6 +260,11 @@ impl AcpHost for PiAcpHost {
     }
 
     fn turn_started(&self, pi_session: &str, cwd: &Path) {
+        // ALX: no snapshot for a session whose checkpoints would not use it.
+        let skip = |session: Arc<AgentSession>| !session.checkpointer().is_some_and(|c| c.snapshots_workspace());
+        if session(pi_session).is_some_and(skip) {
+            return;
+        }
         let turn = Turn { before: workspace::take(cwd), reported: BTreeMap::new() };
         self.turns.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).insert(pi_session.to_string(), turn);
     }

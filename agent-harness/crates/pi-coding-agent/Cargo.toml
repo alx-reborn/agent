@@ -20,6 +20,9 @@ path = "tests/main.rs"
 # These change process-wide state (the ACP host, keybindings, the panic hook, the offline mark),
 # so each keeps a process of its own under `cargo test`.
 [[test]]
+name = "acp_checkpoint_socket"
+
+[[test]]
 name = "acp_client"
 
 [[test]]
