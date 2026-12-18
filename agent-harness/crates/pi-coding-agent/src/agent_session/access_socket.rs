@@ -14,6 +14,7 @@ use std::sync::Arc;
 
 use async_trait::async_trait;
 use pi_agent::BeforeToolCall;
+use pi_ai::Model;
 use tokio_util::sync::CancellationToken;
 
 use super::bash::{BashResult, execute_bash_command};
@@ -33,6 +34,11 @@ pub trait Permissions: Send + Sync {
 
 #[async_trait]
 pub trait Environment: Send + Sync {
+    /// True only for this machine as pi-rust uses it; see [`AgentSession::acts_as_default`].
+    fn is_default(&self) -> bool {
+        false
+    }
+
     /// Set the backends of the built-in tools.
     fn configure(&self, _options: &mut ToolsOptions) {}
 
@@ -52,6 +58,10 @@ pub struct LocalEnvironment;
 
 #[async_trait]
 impl Environment for LocalEnvironment {
+    fn is_default(&self) -> bool {
+        true
+    }
+
     async fn run(
         &self,
         command: &str,
@@ -65,6 +75,30 @@ impl Environment for LocalEnvironment {
 }
 
 impl AgentSession {
+    /// Whether permissions, checks, hooks, toolbox and environment are all pi-rust's.
+    fn acts_as_default(&self) -> bool {
+        let pieces = lock(&self.pieces);
+        pieces.permissions.is_none()
+            && pieces.checks.is_empty()
+            && pieces.tool_hooks.as_ref().is_some_and(|hooks| hooks.is_default())
+            && pieces.toolbox.as_ref().is_some_and(|toolbox| toolbox.is_default())
+            && pieces.environment.as_ref().is_some_and(|environment| environment.is_default())
+    }
+
+    /// Why no request may go to `model`. An ACP agent runs its own tools, past the pieces above.
+    pub(crate) fn model_refusal(&self, model: &Model) -> Option<String> {
+        if !self.allows_model(model) {
+            return Some(super::model_socket::outside_range(model));
+        }
+        (model.api == pi_ai::providers::acp::API && !self.acts_as_default()).then(|| {
+            format!(
+                "Model {}/{} is an ACP agent, which runs its own tools: this session's permissions, checks, hooks, \
+                 toolbox and environment cannot apply to it. Choose another model or the default structure.",
+                model.provider, model.id
+            )
+        })
+    }
+
     /// Replace the permissions of this session; `None` allows everything.
     pub fn set_permissions(&self, permissions: Option<Arc<dyn Permissions>>) {
         lock(&self.pieces).permissions = permissions;

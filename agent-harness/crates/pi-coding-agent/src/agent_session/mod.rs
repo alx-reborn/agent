@@ -154,7 +154,8 @@ pub(crate) struct RunState {
     /// Prompt options of the active run.
     pub run_prompt: Option<BuildSystemPromptOptions>,
     /// ALX: the timestamp of the current run's prompt, for a session without memory.
-    pub run_since: Option<i64>,
+    /// The timestamp of the run's first prompt, and how many older messages carry it too.
+    pub run_since: Option<(i64, usize)>,
     /// The failed response the next request retries (upstream `_failedResponse`).
     pub failed_response: Option<AssistantMessage>,
     /// Why routing the current request failed; its stream ends with this error.

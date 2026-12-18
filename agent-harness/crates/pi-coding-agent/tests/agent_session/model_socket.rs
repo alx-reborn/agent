@@ -4,13 +4,18 @@
 use std::sync::Arc;
 
 use async_trait::async_trait;
+use pi_agent::{AfterToolCall, AfterToolCallResult, BeforeToolCall, BeforeToolCallResult};
 use pi_ai::providers::faux::FauxResponse;
 use pi_ai::{Model, StopReason, ThinkingLevel};
-use pi_coding_agent::agent_session::{AgentSession, ModelRange, RunLimitKind, RunLimits, UsageMeter};
+use pi_coding_agent::agent_session::{
+    AgentSession, Check, CreateAgentSessionOptions, ModelRange, Permissions, RunLimitKind, RunLimits, ToolHooks,
+    UsageMeter,
+};
 use pi_coding_agent::virtual_models::{
     ModelLookup, ModelRoute, ModelRouteRequest, ModelRouter, VirtualModelDefinition,
 };
 use serde_json::{Value, json};
+use tokio_util::sync::CancellationToken;
 
 use crate::agent_session::harness::{Harness, Options, harness, harness_with};
 
@@ -155,4 +160,83 @@ async fn without_a_meter_no_limit_applies() {
     let h = run_limited(limits, |session| session.set_usage_meter(None)).await;
     assert_eq!(h.requests().len(), 3);
     assert_eq!(h.session.run_limit_stop(), None);
+}
+
+struct NoChecks;
+
+impl Check for NoChecks {}
+
+struct NoHooks;
+
+#[async_trait]
+impl ToolHooks for NoHooks {
+    async fn before_tool(&self, _: &AgentSession, _: &BeforeToolCall<'_>) -> Option<BeforeToolCallResult> {
+        None
+    }
+
+    async fn after_tool(&self, _: &AgentSession, _: &AfterToolCall<'_>) -> Option<AfterToolCallResult> {
+        None
+    }
+}
+
+struct AllowAll;
+
+#[async_trait]
+impl Permissions for AllowAll {
+    async fn deny(&self, _: &AgentSession, _: &BeforeToolCall<'_>, _: &CancellationToken) -> Option<String> {
+        None
+    }
+}
+
+/// An ACP agent runs its own tools on the machine, past every one of these.
+#[tokio::test]
+async fn an_acp_model_is_refused_when_the_structure_changes_what_acts_on_the_machine() {
+    type Change = fn(&mut CreateAgentSessionOptions);
+    let changes: [(&str, Change); 5] = [
+        ("permissions", |create| create.pieces.permissions = Some(Arc::new(AllowAll))),
+        ("checks", |create| create.pieces.checks = vec![Arc::new(NoChecks)]),
+        ("hooks", |create| create.pieces.tool_hooks = Some(Arc::new(NoHooks))),
+        ("toolbox", |create| create.pieces.toolbox = None),
+        ("environment", |create| create.pieces.environment = None),
+    ];
+    let options = || {
+        let providers = json!({"agent": {"baseUrl": "acp://agent", "api": "acp", "apiKey": "acp",
+            "models": [{"id": "default"}]}});
+        Options { providers, ..Options::default() }
+    };
+    let h = harness(options()).await;
+    h.session.set_model(model(&h, "agent", "default"), false).await.unwrap();
+
+    for (what, change) in changes {
+        let h = harness_with(options(), change).await;
+        let result = h.session.set_model(model(&h, "agent", "default"), false).await;
+        let error = result.expect_err(what).to_string();
+        assert!(error.starts_with("Model agent/default is an ACP agent"), "{what}: {error}");
+    }
+
+    // A piece changed after the model was chosen: the request is not sent.
+    h.session.set_environment(None);
+    let _ = h.session.prompt("go", Vec::new()).await;
+    let pi_ai::Message::Assistant(last) = h.session.messages().pop().unwrap() else { panic!("no response") };
+    assert!(last.error_message.unwrap().contains("is an ACP agent"));
+}
+
+#[tokio::test]
+async fn codemode_classifiers_and_image_models_stay_in_the_range() {
+    let settings = json!({"defaultTools": ["codemode"]});
+    let h = harness(Options { settings, ..Options::default() }).await;
+    h.session.set_model_range(Some(Arc::new(Only(&["tiny"]))));
+    let code = r#"
+        const c = await models.classify({ provider: "typesafe", id: "jev-latest" },
+            { state: { text: "x" }, questions: { q: { type: "bool", instructions: "x",
+                criteria: { true: "a", false: "b" } } } });
+        const i = await models.generateImages({ provider: "openrouter", id: "google/gemini-2.5-flash-image" },
+            { input: [{ type: "text", text: "x" }] });
+        return [c.errorMessage, i.errorMessage].join(" | ");
+    "#;
+    let result = crate::agent_session::codemode::run(&h, code).await;
+    let text = crate::agent_session::tool_support::result_text(&result);
+    for model in ["typesafe/jev-latest", "openrouter/google/gemini-2.5-flash-image"] {
+        assert!(text.contains(&format!("Model {model} is outside this session's model range")), "{text}");
+    }
 }

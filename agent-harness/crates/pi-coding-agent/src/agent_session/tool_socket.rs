@@ -22,6 +22,11 @@ use crate::tools::ToolsOptions;
 pub const CHECK_MESSAGE_TYPE: &str = "check";
 
 pub trait Toolbox: Send + Sync {
+    /// True only for pi-rust's own; see [`AgentSession::acts_as_default`].
+    fn is_default(&self) -> bool {
+        false
+    }
+
     /// The built-in tools of `session`, asked for at creation and on `/reload`.
     fn tools(&self, session: &AgentSession) -> Vec<SharedTool>;
 
@@ -35,6 +40,10 @@ pub trait Toolbox: Send + Sync {
 pub struct DefaultToolbox;
 
 impl Toolbox for DefaultToolbox {
+    fn is_default(&self) -> bool {
+        true
+    }
+
     fn tools(&self, session: &AgentSession) -> Vec<SharedTool> {
         let Some(environment) = session.environment() else { return Vec::new() };
         let custom = lock(&session.tools).tool_options.clone();
@@ -46,6 +55,11 @@ impl Toolbox for DefaultToolbox {
 
 #[async_trait]
 pub trait ToolHooks: Send + Sync {
+    /// True only for pi-rust's own; see [`AgentSession::acts_as_default`].
+    fn is_default(&self) -> bool {
+        false
+    }
+
     /// May block the call or change its arguments.
     async fn before_tool(&self, session: &AgentSession, call: &BeforeToolCall<'_>) -> Option<BeforeToolCallResult>;
 
@@ -58,6 +72,10 @@ pub struct ExtensionToolHooks;
 
 #[async_trait]
 impl ToolHooks for ExtensionToolHooks {
+    fn is_default(&self) -> bool {
+        true
+    }
+
     async fn before_tool(&self, session: &AgentSession, call: &BeforeToolCall<'_>) -> Option<BeforeToolCallResult> {
         let (result, blocker) = session.extension_tool_call(call).await;
         if let Some(blocked) = result.as_ref().filter(|result| result.block) {
@@ -120,9 +138,11 @@ impl AgentSession {
     pub(crate) fn rebuild_builtin_tools(&self) {
         let builtins = self.builtin_tools();
         {
-            let mut names = lock(&self.tools).registry.active_names();
-            names.extend(self.current_default_tools());
+            let defaults = self.current_default_tools();
             let mut tools = lock(&self.tools);
+            tools.note_turned_off();
+            let mut names = tools.registry.active_names();
+            names.extend(defaults.into_iter().filter(|name| !tools.turned_off(name)));
             tools.set_builtin(builtins);
             tools.refresh(ActiveSelection { names: Some(names), include_all_registered: false });
         }

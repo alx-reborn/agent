@@ -211,14 +211,6 @@ async fn without_compaction_an_overflow_ends_the_run_with_an_error() {
     })
     .await;
     h.session.set_compactor(None);
-    // A queued message must not restart the run.
-    let agent = h.session.agent().clone();
-    let id = h.session.subscribe(move |event| {
-        if event.to_json()["type"] == "agent_start" {
-            agent.follow_up(Message::user("queued"));
-        }
-    });
-
     let error = h.session.prompt("go", Vec::new()).await.unwrap_err().to_string();
 
     assert!(error.starts_with("Context overflow and this session has no compaction"), "{error}");
@@ -231,8 +223,6 @@ async fn without_compaction_an_overflow_ends_the_run_with_an_error() {
     assert_eq!(h.events_of("agent_settled").len(), 1);
 
     // The next prompt is sent once and fails the same way.
-    h.session.unsubscribe(id);
-    h.session.agent().remove_queued(|_| true);
     h.session.prompt("again", Vec::new()).await.unwrap_err();
     assert_eq!(h.requests().len(), 2);
     assert_nothing_compacted(&h);
@@ -250,4 +240,35 @@ async fn without_compaction_compact_fails_and_sends_nothing() {
     assert_eq!(h.events_of("compaction_end")[0]["errorMessage"], json!(error));
     assert_eq!(h.requests().len(), 1);
     assert_nothing_compacted(&h);
+}
+
+/// Whether a follow-up queued during a run that overflows is sent in that run, and whether it
+/// stays queued for the next prompt.
+async fn overflow_with_a_queued_message(compaction: bool) -> (bool, bool) {
+    let responses = vec![FauxResponse::Error(OVERFLOW.into()), FauxResponse::text("answer"), FauxResponse::text("b")];
+    let h = harness(Options { responses, ..Options::default() }).await;
+    if !compaction {
+        h.session.set_compactor(None);
+    }
+    let agent = h.session.agent().clone();
+    let queued = std::sync::atomic::AtomicBool::new(false);
+    h.session.subscribe(move |event| {
+        if event.to_json()["type"] == "agent_start" && !queued.swap(true, std::sync::atomic::Ordering::SeqCst) {
+            agent.follow_up(Message::user("queued"));
+        }
+    });
+    let _ = h.session.prompt("go", Vec::new()).await;
+    let sent = h.requests().iter().any(|context| {
+        context.messages.iter().any(|message| {
+            !matches!(message, Message::System(_)) && crate::agent_session::harness::text(message) == "queued"
+        })
+    });
+    (sent, h.session.agent().has_queued_messages())
+}
+
+#[tokio::test]
+async fn a_queued_message_is_treated_after_an_overflow_as_the_default_treats_it() {
+    let default = overflow_with_a_queued_message(true).await;
+    assert_eq!(default, (true, false), "the default");
+    assert_eq!(overflow_with_a_queued_message(false).await, default);
 }

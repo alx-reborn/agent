@@ -96,6 +96,7 @@ pub(crate) struct ToolState {
     pub base_prompt: BuildSystemPromptOptions,
     /// SDK options of the built-in tools; unset uses the settings.
     pub tool_options: Option<ToolsOptions>,
+    turned_off: HashSet<String>,
 }
 
 /// The `--tools` and `--exclude-tools` lists and the `defaultTools` handling of a session.
@@ -132,6 +133,7 @@ impl ToolState {
             default_tool_modifiers: selection.default_tool_modifiers,
             base_prompt,
             tool_options: None,
+            turned_off: HashSet::new(),
         }
     }
 
@@ -161,6 +163,18 @@ impl ToolState {
     /// Whether `name` is a built-in tool (upstream `_baseToolDefinitions`), allowed or not.
     pub fn is_builtin(&self, name: &str) -> bool {
         self.builtin.iter().any(|tool| tool.name() == name)
+    }
+
+    /// ALX: remember which built-in tools are turned off, also while none is offered.
+    pub(crate) fn note_turned_off(&mut self) {
+        let active: HashSet<String> = self.registry.active_names().into_iter().collect();
+        let off = self.builtin.iter().map(|tool| tool.name().to_string()).filter(|name| !active.contains(name));
+        self.turned_off.extend(off);
+        self.turned_off.retain(|name| !active.contains(name));
+    }
+
+    pub(crate) fn turned_off(&self, name: &str) -> bool {
+        self.turned_off.contains(name)
     }
 
     pub fn set_builtin(&mut self, tools: Vec<SharedTool>) {

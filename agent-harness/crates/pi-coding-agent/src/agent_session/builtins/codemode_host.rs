@@ -29,7 +29,8 @@ pub(crate) struct SessionCodemodeHost {
 
 impl SessionCodemodeHost {
     pub fn new(session: Weak<AgentSession>, runtime: Arc<ModelRuntime>) -> Self {
-        Self { session, models: SessionModels { runtime } }
+        let models = SessionModels { runtime, session: session.clone() };
+        Self { session, models }
     }
 }
 
@@ -115,6 +116,8 @@ impl CodemodeHost for SessionCodemodeHost {
 /// credentials of the catalog entry, never with fields the script supplied.
 pub(crate) struct SessionModels {
     runtime: Arc<ModelRuntime>,
+    /// ALX: whose model range the calls stay in.
+    session: Weak<AgentSession>,
 }
 
 fn matches(model: &Model, kind: ModelType, provider: Option<&str>) -> bool {
@@ -138,6 +141,11 @@ impl SessionModels {
     }
 
     async fn request(&self, model: &Model, cancel: CancellationToken) -> Result<(Model, RequestOptions), String> {
+        if let Some(session) = self.session.upgrade()
+            && !session.allows_model(model)
+        {
+            return Err(crate::agent_session::model_socket::outside_range(model));
+        }
         let auth = request_auth(&self.runtime, model).await?;
         let mut request = RequestOptions { api_key: auth.auth.api_key.clone(), cancel, ..RequestOptions::default() };
         request.headers.extend(auth.auth.headers.clone());

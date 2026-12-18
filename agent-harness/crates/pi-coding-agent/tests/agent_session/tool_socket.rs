@@ -288,3 +288,17 @@ async fn max_turns_ends_a_run_a_check_keeps_alive() {
     assert_eq!(h.requests().len(), 3);
     assert_eq!(h.session.run_limit_stop().map(|stop| stop.turns), Some(3));
 }
+
+#[tokio::test]
+async fn tools_the_user_turned_off_stay_off_when_a_piece_is_replaced() {
+    let h = harness(Options::default()).await;
+    h.session.set_active_tools_by_name(&["read".to_string()]);
+
+    h.session.set_toolbox(Some(Arc::new(pi_coding_agent::agent_session::DefaultToolbox)));
+    assert_eq!(h.session.active_tool_names(), ["read"], "toolbox");
+
+    h.session.set_environment(None);
+    assert!(h.session.active_tool_names().is_empty());
+    h.session.set_environment(Some(Arc::new(pi_coding_agent::agent_session::LocalEnvironment)));
+    assert_eq!(h.session.active_tool_names(), ["read"], "environment");
+}

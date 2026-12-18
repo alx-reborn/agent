@@ -14,6 +14,12 @@ The structure applies to every session the process creates: the first one, `/new
 | `default` | pi-rust's behaviour in every socket |
 | `no-session` | `default` without persistence: no session file is written, changed, renamed or deleted; saved sessions can still be read (one in an old file format is converted in memory only). `--fork`, and `--session` of another project, are refused. ACP clients cannot delete sessions or load them in a later process; open ones are never closed for being idle, and `session/load` of one replays it without taking new MCP servers. Extensions that open a `SessionManager` themselves are not covered |
 
+## ACP-provider models
+
+A model of an ACP agent runs that agent's own tools on the machine. When a structure changes
+`permissions`, `checks`, `tool_hooks`, `toolbox` or `environment` from the default, such a model is
+refused with an error: it cannot be chosen, and no request is sent to it.
+
 ## Add a structure
 
 1. Create `crates/alx-structures/src/<name>.rs`. Mention only what differs from the default:

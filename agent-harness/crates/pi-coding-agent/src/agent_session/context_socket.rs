@@ -100,10 +100,16 @@ impl AgentSession {
     }
 }
 
-/// The system messages and everything from the prompt stamped `since` on.
-fn current_run_only(history: Vec<Message>, since: Option<i64>) -> Vec<Message> {
-    // The first match: messages added to the prompt follow it and can share its millisecond.
-    let start = since.and_then(|since| history.iter().position(|message| timestamp(message) == Some(since)));
+/// The system messages and everything from the prompt on: the message stamped `since` that follows
+/// the `older` ones.
+fn current_run_only(history: Vec<Message>, since: Option<(i64, usize)>) -> Vec<Message> {
+    // Messages added to the prompt follow it and can share its millisecond, as older ones can.
+    let start = since.and_then(|(since, older)| {
+        let mut same = history.iter().enumerate().filter(|(_, message)| timestamp(message) == Some(since));
+        let first = same.next();
+        let prompt = if older == 0 { first } else { same.nth(older - 1).or(first) };
+        prompt.map(|(index, _)| index)
+    });
     // The prompt is gone only when compaction summarized it, so nothing older is left.
     let Some(start) = start else { return history };
     let keep = |(index, message): (usize, Message)| {
@@ -134,6 +140,12 @@ mod tests {
     #[test]
     fn a_message_added_to_the_prompt_in_the_same_millisecond_does_not_drop_the_prompt() {
         let history = vec![user("old", 1), user("prompt", 2), user("added", 2)];
-        assert_eq!(current_run_only(history.clone(), Some(2)), history[1..]);
+        assert_eq!(current_run_only(history.clone(), Some((2, 0))), history[1..]);
+    }
+
+    #[test]
+    fn an_older_message_of_the_prompts_millisecond_is_not_replayed() {
+        let history = vec![user("older", 2), user("reply", 3), user("prompt", 2)];
+        assert_eq!(current_run_only(history.clone(), Some((2, 1))), history[2..]);
     }
 }

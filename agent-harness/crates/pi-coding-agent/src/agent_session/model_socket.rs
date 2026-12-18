@@ -55,9 +55,11 @@ pub(crate) fn outside_range(model: &Model) -> String {
 
 /// `inner` for the models in the session's range, an error response for others.
 pub(crate) fn ranged_stream_fn(session: Weak<AgentSession>, inner: StreamFn) -> StreamFn {
-    Arc::new(move |model: &Model, context: &pi_ai::Context, options: pi_ai::StreamOptions| match session.upgrade() {
-        Some(session) if !session.allows_model(model) => error_stream(model, StopReason::Error, outside_range(model)),
-        _ => inner(model, context, options),
+    Arc::new(move |model: &Model, context: &pi_ai::Context, options: pi_ai::StreamOptions| {
+        match session.upgrade().and_then(|session| session.model_refusal(model)) {
+            Some(refusal) => error_stream(model, StopReason::Error, refusal),
+            None => inner(model, context, options),
+        }
     })
 }
 

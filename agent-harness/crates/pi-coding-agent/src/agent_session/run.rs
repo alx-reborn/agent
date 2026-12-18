@@ -22,7 +22,14 @@ impl AgentSession {
         // Compaction before the prompt may have scheduled a retry; the new prompt replaces it.
         lock(&self.state).failed_response = None;
         self.reset_run_turns();
-        lock(&self.state).run_since = messages.iter().find_map(super::context_socket::timestamp);
+        let since = messages.iter().find_map(super::context_socket::timestamp).map(|since| {
+            let older = self.with_state(|state| {
+                let same = |message: &&Message| super::context_socket::timestamp(message) == Some(since);
+                state.messages.iter().filter(same).count()
+            });
+            (since, older)
+        });
+        lock(&self.state).run_since = since;
         self.record_selection();
         let mut result = self.drive_run(messages).await;
         let (aborted, late_messages) = loop {
@@ -167,7 +174,13 @@ impl AgentSession {
                 self.emit(&AgentSessionEvent::AutoRetryEnd { success: false, attempt, final_error });
             }
         }
-        self.fail_on_overflow_without_compaction(&message)?;
+        if let Err(error) = self.fail_on_overflow_without_compaction(&message) {
+            // As by default, queued messages still go out in this run.
+            if self.abort_requested() || !self.agent.has_queued_messages() {
+                return Err(error);
+            }
+            return Ok(true);
+        }
         if self.check_compaction(&message, entry_id.as_deref(), true, &tool_results).await {
             return Ok(!self.abort_requested());
         }

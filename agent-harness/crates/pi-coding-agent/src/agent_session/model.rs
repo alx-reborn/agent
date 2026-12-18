@@ -100,8 +100,8 @@ impl AgentSession {
     /// Switch to `model`. The thinking level becomes the model's `modelThinkingLevels` entry, the
     /// `defaultThinkingLevel` setting, or the current level. `persist` saves the default model.
     pub async fn set_model(&self, model: Model, persist: bool) -> anyhow::Result<()> {
-        if !self.allows_model(&model) {
-            anyhow::bail!(super::model_socket::outside_range(&model));
+        if let Some(refusal) = self.model_refusal(&model) {
+            anyhow::bail!(refusal);
         }
         if !self.model_runtime().check_auth(&model.provider).await {
             anyhow::bail!("No API key for {}/{}", model.provider, model.id);
