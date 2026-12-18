@@ -13,7 +13,7 @@ use super::ops::{Args, error};
 use super::ops_sdk_settings;
 use super::ops_session::read_manager;
 use super::runner::ExtensionRunner;
-use crate::agent_session::{AgentSession, lock};
+use crate::agent_session::{AgentSession, NO_FORK, lock};
 use crate::session::listing::{SessionInfo, list_all_sessions, list_project_sessions};
 use crate::session::{FileEntry, NewCompaction, NewSessionOptions, SessionManager, session_dir};
 use crate::settings::SettingsManager;
@@ -229,11 +229,13 @@ fn session_op(runner: &ExtensionRunner, state: &mut StorageState, name: &str, ar
     let created = |state: &mut StorageState, manager: anyhow::Result<SessionManager>| {
         manager.map(|manager| json!(state.insert_session(manager))).map_err(error)
     };
+    // ALX: without persistence an extension's manager writes nothing either.
+    let records = runner.structure().pieces().persistence.is_some();
     match name {
         "create" => {
             let cwd = cwd_or_default(0);
-            let dir = opt_path(args, 1).unwrap_or_else(|| session_dir(agent_dir, &cwd));
-            created(state, SessionManager::create_with(&cwd, Some(&dir), new_session_options(&args.json(2))))
+            let dir = records.then(|| opt_path(args, 1).unwrap_or_else(|| session_dir(agent_dir, &cwd)));
+            created(state, SessionManager::create_with(&cwd, dir.as_deref(), new_session_options(&args.json(2))))
         }
         "inMemory" => {
             let entries: Vec<FileEntry> = serde_json::from_value(args.json(2)).unwrap_or_default();
@@ -244,8 +246,10 @@ fn session_op(runner: &ExtensionRunner, state: &mut StorageState, name: &str, ar
         }
         "open" => {
             let (dir, cwd) = (opt_path(args, 1), opt_path(args, 2));
-            created(state, SessionManager::open_with(Path::new(&args.str(0)?), dir.as_deref(), cwd.as_deref()))
+            let open = if records { SessionManager::open_with } else { SessionManager::read };
+            created(state, open(Path::new(&args.str(0)?), dir.as_deref(), cwd.as_deref()))
         }
+        "continueRecent" | "forkFrom" if !records => Err(error(NO_FORK)),
         "continueRecent" => {
             let cwd = cwd_or_default(0);
             let dir = opt_path(args, 1).unwrap_or_else(|| session_dir(agent_dir, &cwd));

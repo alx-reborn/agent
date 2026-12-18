@@ -6,7 +6,7 @@ use pi_ai::auth::OAuthLookup;
 use pi_ai::env::{process_env_value, set_child_process_env};
 use pi_coding_agent::acp::{AcpModeOptions, run_acp_mode};
 use pi_coding_agent::agent_session::auth::configure_http_from_settings;
-use pi_coding_agent::agent_session::{BUILTIN_EXTENSIONS, DiagnosticLevel, RuntimeDiagnostic, Structure};
+use pi_coding_agent::agent_session::{BUILTIN_EXTENSIONS, DiagnosticLevel, NO_FORK, RuntimeDiagnostic, Structure};
 use pi_coding_agent::app::{
     AppOptions, create_app_runtime, format_no_models_available_message, package_trust_extensions,
 };
@@ -241,7 +241,7 @@ impl SessionPlace<'_> {
     fn fork(&self, source: &Path, id: Option<String>) -> Result<SessionManager, Exit> {
         // ALX: forking writes a file before there is a session to ask.
         if !self.records {
-            return Err(fail("Cannot fork a session with a structure that records no sessions"));
+            return Err(fail(NO_FORK));
         }
         let options = NewSessionOptions { id, parent_session: None };
         SessionManager::fork_from(source, self.cwd, self.dir_override, self.agent_dir, options).map_err(fail)

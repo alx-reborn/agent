@@ -73,6 +73,7 @@ pub use self::llama_api::LlamaProgressFn;
 pub use self::model::ModelCycleResult;
 pub use self::model_runtime::{ModelRuntime, ModelRuntimeOptions};
 pub use self::model_socket::{ModelRange, SessionUsage, UsageMeter};
+pub use self::persistence_socket::NO_FORK;
 pub use self::persistence_socket::{Persistence, SessionFiles};
 pub use self::pieces::{Pieces, Structure};
 pub use self::prompt::{BranchPrompt, PromptDisposition, PromptOptions, StreamingBehavior};

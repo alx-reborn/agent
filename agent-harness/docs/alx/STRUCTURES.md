@@ -12,7 +12,7 @@ The structure applies to every session the process creates: the first one, `/new
 | Name | What it is |
 |------|------------|
 | `default` | pi-rust's behaviour in every socket |
-| `no-session` | `default` without persistence: no session file is written, changed, renamed or deleted; saved sessions can still be read (one in an old file format is converted in memory only). `--fork`, and `--session` of another project, are refused. ACP clients cannot delete sessions or load them in a later process; open ones are never closed for being idle, and `session/load` of one replays it without taking new MCP servers. Extensions that open a `SessionManager` themselves are not covered |
+| `no-session` | `default` without persistence: no session file is written, changed, renamed or deleted; saved sessions can still be read (one in an old file format is converted in memory only). `--fork`, and `--session` of another project, are refused. ACP clients cannot delete sessions or load them in a later process; open ones are never closed for being idle, and `session/load` of one replays it without taking new MCP servers. A `SessionManager` an extension opens writes nothing either (`create` is in memory, `open` only reads, `continueRecent` and `forkFrom` are refused); files an extension writes by other means are not covered |
 
 ## ACP-provider models
 

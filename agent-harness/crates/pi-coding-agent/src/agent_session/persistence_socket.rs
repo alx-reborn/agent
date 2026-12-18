@@ -8,6 +8,9 @@
 use super::{AgentSession, lock};
 use crate::session::SessionManager;
 
+/// Why no session file is forked without persistence.
+pub const NO_FORK: &str = "Cannot fork a session with a structure that records no sessions";
+
 pub trait Persistence: Send + Sync {
     /// The manager a new session records into. `manager` may be new, resumed or forked.
     fn open(&self, manager: SessionManager) -> anyhow::Result<SessionManager>;

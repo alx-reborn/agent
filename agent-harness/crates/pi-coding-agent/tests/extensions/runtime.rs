@@ -8,7 +8,7 @@ use std::sync::Arc;
 use pi_ai::auth::InMemoryCredentialStore;
 use pi_ai::providers::faux::{FauxProvider, FauxResponse};
 use pi_ai::register_api_provider;
-use pi_coding_agent::agent_session::{AgentSessionRuntime, ForkPosition};
+use pi_coding_agent::agent_session::{AgentSessionRuntime, ForkPosition, Structure};
 use pi_coding_agent::app::AppOptions;
 use pi_coding_agent::extension_ui::{ExtensionMode, ExtensionUi, NoOpExtensionUi};
 use pi_coding_agent::extensions::ExtensionBindings;
@@ -32,6 +32,10 @@ async fn runtime(source: &str, responses: Vec<FauxResponse>, mode: ExtensionMode
 }
 
 async fn runtime_with(source: &str, provider: Arc<FauxProvider>, mode: ExtensionMode) -> Runtime {
+    runtime_of(source, provider, mode, Structure::default()).await
+}
+
+async fn runtime_of(source: &str, provider: Arc<FauxProvider>, mode: ExtensionMode, structure: Structure) -> Runtime {
     static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
     let root = tempfile::tempdir().unwrap();
     let (cwd, agent_dir) = (root.path().join("work"), root.path().join("agent"));
@@ -51,6 +55,7 @@ async fn runtime_with(source: &str, provider: Arc<FauxProvider>, mode: Extension
         settings: Some(Arc::new(SettingsManager::in_memory(settings))),
         credentials: Some(Arc::new(InMemoryCredentialStore::new(BTreeMap::new()))),
         credential_env: Some(crate::offline_guard::credential_free_env()),
+        structure,
         ..AppOptions::default()
     };
     let manager = SessionManager::create(&cwd, Some(&agent_dir.join("sessions")));
@@ -490,4 +495,71 @@ impl pi_coding_agent::agent_session::ModelRange for OnlyTiny {
     fn allows(&self, model: &pi_ai::Model) -> bool {
         model.id == "tiny"
     }
+}
+
+fn without_persistence() -> pi_coding_agent::agent_session::Pieces {
+    pi_coding_agent::agent_session::Pieces { persistence: None, ..Default::default() }
+}
+
+/// Every file under `dir` with its content.
+fn files(dir: &std::path::Path) -> BTreeMap<std::path::PathBuf, Vec<u8>> {
+    let mut found = BTreeMap::new();
+    for entry in std::fs::read_dir(dir).into_iter().flatten().flatten() {
+        match entry.path() {
+            path if path.is_dir() => found.extend(files(&path)),
+            path => drop(found.insert(path.clone(), std::fs::read(path).unwrap())),
+        }
+    }
+    found
+}
+
+/// ALX: without persistence a `SessionManager` an extension opens writes nothing either.
+#[tokio::test(flavor = "multi_thread")]
+async fn extension_session_managers_write_nothing_without_persistence() {
+    let source = r#"import { SessionManager } from "@mariozechner/pi-coding-agent";
+    export default function (pi) {
+        pi.registerCommand("sessions", { handler: async (args, ctx) => {
+            const [dir, old, empty, missing] = args.split(" ");
+            const say = (m) => { m.appendMessage({ role: "user", content: "hi", timestamp: 1 });
+                m.appendCustomEntry("note", {}); };
+            const created = SessionManager.create(ctx.cwd, dir);
+            say(created);
+            created.newSession();
+            say(created);
+            for (const path of [old, empty, missing]) {
+                const opened = SessionManager.open(path, dir);
+                say(opened);
+                opened.createBranchedSession(opened.getLeafId());
+                opened.newSession();
+                say(opened);
+                opened.setSessionFile(empty);
+                say(opened);
+            }
+            const refused = [];
+            for (const make of [() => SessionManager.continueRecent(ctx.cwd, dir),
+                () => SessionManager.forkFrom(old, ctx.cwd, dir)]) {
+                try { say(make()); refused.push("written"); } catch (error) { refused.push(error.message); }
+            }
+            ctx.ui.notify(`persisted=${created.isPersisted()} ${refused.join(" | ")}`);
+        } });
+    }"#;
+    let structure = Structure(without_persistence);
+    let r = runtime_of(source, FauxProvider::new(Vec::new()), ExtensionMode::Rpc, structure).await;
+    let dir = r._root.path().join("stored");
+    std::fs::create_dir_all(&dir).unwrap();
+    let old = dir.join("old.jsonl");
+    let header = json!({"type": "session", "id": "old", "timestamp": "2024-01-01T00:00:00.000Z", "cwd": "/"});
+    let message = json!({"type": "message", "timestamp": "2024-01-01T00:00:01.000Z",
+        "message": {"role": "user", "content": "kept", "timestamp": 1}});
+    std::fs::write(&old, format!("{header}\n{message}\n")).unwrap();
+    let empty = dir.join("empty.jsonl");
+    std::fs::write(&empty, "").unwrap();
+    let missing = dir.join("missing.jsonl");
+    let before = files(r._root.path());
+
+    let paths = [&dir, &old, &empty, &missing].map(|path| path.display().to_string()).join(" ");
+    r.runtime.session().prompt(&format!("/sessions {paths}"), Vec::new()).await.unwrap();
+    let refused = "Cannot fork a session with a structure that records no sessions";
+    assert_eq!(r.ui.calls(), [format!("notify(info): persisted=false {refused} | {refused}")]);
+    assert_eq!(files(r._root.path()), before);
 }
