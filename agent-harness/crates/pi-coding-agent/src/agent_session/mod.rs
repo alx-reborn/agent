@@ -9,6 +9,7 @@ mod boundary;
 pub mod builtins;
 mod cache;
 mod compaction;
+mod compaction_socket;
 pub mod context_breakdown;
 pub mod events;
 mod export_tools;
@@ -52,6 +53,7 @@ pub use self::bash::BashResult;
 pub(crate) use self::builtins::factory_definition;
 pub use self::builtins::{BUILTIN_EXTENSIONS, McpSessionOptions, NotifyFn, NotifyLevel};
 pub use self::cache::CacheWarmingDecider;
+pub use self::compaction_socket::{Compactor, DefaultCompactor};
 pub use self::events::{AgentSessionEvent, CompactionReason, SummarizationSource, compaction_result_json};
 pub use self::extension_hooks::RequestHooksSlot;
 pub use self::file_checkpoints::{
@@ -171,6 +173,8 @@ pub struct AgentSession {
     warmer_host: Arc<cache::SessionWarmerHost>,
     pub(crate) extensions: extension_host::ExtensionState,
     run_limits: run_limits::RunLimitState,
+    /// ALX: what compacts this session; `None` disables compaction.
+    compactor: Mutex<Option<Arc<dyn Compactor>>>,
     /// The extensions provider request hooks reach; shared with `stream_fn`.
     request_hooks: RequestHooksSlot,
     /// Files the edit and write tools changed, per prompt, for `/undo`.

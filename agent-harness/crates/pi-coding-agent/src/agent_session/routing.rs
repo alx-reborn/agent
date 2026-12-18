@@ -9,8 +9,7 @@ use pi_ai::{Message, Model, StopReason, ThinkingLevel, error_stream};
 use tokio_util::sync::CancellationToken;
 
 use super::runtime_virtual::RouteOptions;
-use super::{AgentSession, AgentSessionEvent, CompactionReason, lock};
-use crate::compaction::exceeds_compaction_threshold;
+use super::{AgentSession, AgentSessionEvent, lock};
 use crate::virtual_models::{
     ModelRouteReason, RoutedModel, VIRTUAL_MODEL_STATE_ENTRY, VirtualModelDefinition, find_latest_response,
     get_branch_selection, get_virtual_model_state, is_virtual_model, virtual_model_state_data,
@@ -133,11 +132,7 @@ impl AgentSession {
         }
         let routed = RoutedModel { model: route.model.clone(), thinking_level: Some(route.thinking_level) };
         self.emit(&AgentSessionEvent::ModelRouted { route: &routed, reason });
-        // The route stands; a smaller window of the routed model compacts before the request.
-        let settings = self.compaction_settings(Some(&model));
-        let exceeds = exceeds_compaction_threshold(&self.session_manager(), &route.model, &settings);
-        if exceeds {
-            self.run_auto_compaction(CompactionReason::Threshold, false).await;
+        if self.compact_after_routing(&model, &route.model).await {
             context = self.projected_context();
         }
         AgentRequestUpdate {

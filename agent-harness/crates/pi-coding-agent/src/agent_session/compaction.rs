@@ -247,7 +247,7 @@ impl AgentSession {
 
     /// Summarize older history now (`/compact`, RPC `compact`). Aborts the current operation
     /// first and never continues it.
-    pub async fn compact(&self, custom_instructions: Option<&str>) -> anyhow::Result<CompactionResult> {
+    pub(crate) async fn default_compact(&self, custom_instructions: Option<&str>) -> anyhow::Result<CompactionResult> {
         self.abort().await;
         let cancel = CancellationToken::new();
         lock(&self.state).manual_compaction = Some(cancel.clone());
@@ -320,7 +320,7 @@ impl AgentSession {
 
     /// Decide and run automatic compaction after a response. Returns whether the run should
     /// continue (overflow recovery, or queued messages after a compaction).
-    pub(crate) async fn check_compaction(
+    pub(crate) async fn default_check_compaction(
         &self,
         assistant: &AssistantMessage,
         entry_id: Option<&str>,
@@ -427,7 +427,7 @@ impl AgentSession {
     }
 
     /// Compact between turns of one run when the projected context crosses the threshold.
-    pub(crate) async fn compact_before_next_response(&self) {
+    pub(crate) async fn default_compact_before_next_response(&self) {
         // A virtual selection is checked when the request is routed, against the routed model.
         let Some(model) = self.model().filter(|model| !is_virtual_model(model)) else { return };
         let settings = self.compaction_settings(Some(&model));

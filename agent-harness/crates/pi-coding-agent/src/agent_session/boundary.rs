@@ -181,6 +181,7 @@ impl AgentSession {
 
     /// Append the drafts the boundary handlers settled on.
     pub(crate) fn commit_boundary_drafts(&self, drafts: &[Value]) {
+        let drafts = &self.allowed_boundary_drafts(drafts);
         if drafts.is_empty() {
             return;
         }

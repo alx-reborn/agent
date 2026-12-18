@@ -164,6 +164,7 @@ impl AgentSession {
                 self.emit(&AgentSessionEvent::AutoRetryEnd { success: false, attempt, final_error });
             }
         }
+        self.fail_on_overflow_without_compaction(&message)?;
         if self.check_compaction(&message, entry_id.as_deref(), true, &tool_results).await {
             return Ok(!self.abort_requested());
         }
