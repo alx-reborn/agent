@@ -139,6 +139,11 @@ impl FileCheckpoints {
         inner
     }
 
+    /// The checkpoints now belong to `session_id`.
+    pub fn follow(&self, session_id: &str) {
+        lock(&self.inner).session_id = session_id.to_string();
+    }
+
     /// Start a prompt: later changes form a new group.
     pub fn begin_prompt(&self, session_id: &str) {
         self.for_session(session_id).prompt += 1;

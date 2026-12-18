@@ -26,6 +26,9 @@ pub trait Checkpointer: Send + Sync {
     /// A prompt starts a run: later changes belong to a new checkpoint.
     fn begin_prompt(&self, session: &AgentSession);
 
+    /// `session` is a clone or fork of the one recorded so far; its checkpoints stay.
+    fn follow(&self, _session: &AgentSession) {}
+
     /// Checkpoints that [`Self::rewind`] can go back through.
     fn prompt_count(&self, session: &AgentSession) -> usize;
 
@@ -74,6 +77,10 @@ pub trait Checkpointer: Send + Sync {
 impl Checkpointer for FileCheckpoints {
     fn begin_prompt(&self, session: &AgentSession) {
         self.begin_prompt(&session.session_id());
+    }
+
+    fn follow(&self, session: &AgentSession) {
+        self.follow(&session.session_id());
     }
 
     fn prompt_count(&self, session: &AgentSession) -> usize {

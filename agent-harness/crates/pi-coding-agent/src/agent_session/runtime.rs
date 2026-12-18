@@ -420,7 +420,15 @@ impl AgentSessionRuntime {
             }
             manager
         };
-        self.replace(session_manager, SessionStartReason::Fork, previous).await?;
+        // ALX: the fork works on the same files, so what `/undo` can restore goes with it.
+        let carry = current.checkpointer().map(|checkpointer| -> AsyncSetupFn {
+            Box::new(move |session: Arc<AgentSession>| {
+                checkpointer.follow(&session);
+                session.set_checkpointer(Some(checkpointer));
+                Box::pin(async { Ok(()) })
+            })
+        });
+        self.replace_with(session_manager, SessionStartReason::Fork, previous, carry, None, None).await?;
         Ok(ForkResult { cancelled: false, selected_text })
     }
 

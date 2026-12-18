@@ -208,3 +208,35 @@ async fn dispose_waits_until_an_oauth_refresh_in_flight_is_saved() {
 async fn dispose_waits_for_a_refresh_that_a_replaced_session_started() {
     dispose_waits_for_a_refresh_in_flight(true).await;
 }
+
+/// ALX: `/clone` and `/fork` keep what `/undo` can restore; `/new` starts without any.
+#[tokio::test]
+async fn undo_follows_clone_and_fork_but_not_new() {
+    for persist in [true, false] {
+        let write = FauxResponse::tool_call("w1", "write", json!({"path": "made.txt", "content": "x"}));
+        let responses = vec![write, FauxResponse::text("made"), FauxResponse::text("talked")];
+        let h = harness(Options { responses, persist, ..Options::default() }).await;
+        let manager = if persist {
+            SessionManager::create(&h.cwd, Some(&h.agent_dir.join("sessions")))
+        } else {
+            SessionManager::in_memory(&h.cwd)
+        };
+        let runtime = crate::offline_guard::app_runtime(h.app_options(), manager).await;
+        runtime.session().prompt("make it", Vec::new()).await.unwrap();
+        runtime.session().prompt("talk", Vec::new()).await.unwrap();
+        assert_eq!(runtime.session().undoable_prompts(), 1);
+
+        runtime.clone_session().await.unwrap();
+        assert_eq!(runtime.session().undoable_prompts(), 1, "clone, persist {persist}");
+        let second = user_ids(&runtime)[1].clone();
+        runtime.fork(&second, ForkPosition::Before).await.unwrap();
+        assert_eq!(runtime.session().undoable_prompts(), 1, "fork, persist {persist}");
+        let report = runtime.session().undo_file_changes().unwrap();
+        assert_eq!(report.deleted.len(), 1);
+        assert!(!h.cwd.join("made.txt").exists());
+
+        runtime.new_session(None, None).await.unwrap();
+        assert_eq!(runtime.session().undoable_prompts(), 0);
+        runtime.dispose().await;
+    }
+}
