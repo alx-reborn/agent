@@ -226,7 +226,7 @@ pub const CLI_OPTIONS: &[CliOption] = &[
     ),
     flag("--approve", Some("-a"), &["Trust project-local files for this run"]),
     flag("--no-approve", Some("-na"), &["Ignore project-local files for this run"]),
-    flag("--offline", None, &["Disable startup network operations (same as PI_OFFLINE=1)"]),
+    flag("--offline", None, &["Disable startup network operations (same as ALXA_OFFLINE=1)"]),
     valued("--max-turns", None, "<n>", Text, &["Stop a run after n assistant turns per prompt (print mode exits 3)"]),
     valued(
         "--max-cost",

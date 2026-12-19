@@ -15,7 +15,7 @@ alxa --structure no-session   # start with another structure
 alxa --help                   # every option
 ```
 
-Configuration lives in `~/.alx/agent` (`PI_CODING_AGENT_DIR` moves it) and in a project's `.alx/`. Environment variables keep the `PI_` prefix.
+Configuration lives in `~/.alx/agent` (`ALXA_CODING_AGENT_DIR` moves it) and in a project's `.alx/`. Every `ALXA_*` variable also has the `PI_*` spelling that pi extensions read; `ALXA_*` wins.
 Install and update ALX with [the root README](../README.md); `alx update` installs new versions.
 
 ## Structures and pieces

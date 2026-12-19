@@ -179,9 +179,9 @@ Environment Variables:
   XIAOMI_TOKEN_PLAN_SGP_API_KEY    - Xiaomi MiMo Token Plan API key (Singapore region)
   {agent_dir_env:<32} - Config directory (default: ~/{config_dir}/agent)
   {session_dir_env:<32} - Session storage directory (overridden by --session-dir)
-  PI_OFFLINE                       - Disable startup network operations when set to 1/true/yes
-  PI_EXTENSION_RUNTIME             - Extension engine: quickjs, node, or auto (overridden by --extension-runtime)
-  PI_NODE_PATH                     - Path of the node binary for the Node extension engine (default: node on PATH)
+  ALXA_OFFLINE                     - Disable startup network operations when set to 1/true/yes
+  ALXA_EXTENSION_RUNTIME           - Extension engine: quickjs, node, or auto (overridden by --extension-runtime)
+  ALXA_NODE_PATH                   - Path of the node binary for the Node extension engine (default: node on PATH)
 
 Built-in Tool Names:
   read       - Read file contents
@@ -195,9 +195,14 @@ Built-in Tool Names:
         commands = commands_section(),
         options = options_section(),
         config_dir = CONFIG_DIR_NAME,
-        agent_dir_env = agent_dir_env_var(),
-        session_dir_env = session_dir_env_var(),
+        agent_dir_env = alxa_name(&agent_dir_env_var()),
+        session_dir_env = alxa_name(&session_dir_env_var()),
     )
+}
+
+/// Help shows the `ALXA_*` spelling; `alxa` copies it to the `PI_*` one the code reads.
+fn alxa_name(variable: &str) -> String {
+    variable.replacen("PI_", "ALXA_", 1)
 }
 
 #[cfg(test)]
@@ -220,10 +225,12 @@ mod tests {
         ] {
             assert!(text.contains(example), "missing {example}");
         }
-        let agent_dir =
-            format!("  {:<32} - Config directory (default: ~/{CONFIG_DIR_NAME}/agent)", agent_dir_env_var());
+        let agent_dir = format!(
+            "  {:<32} - Config directory (default: ~/{CONFIG_DIR_NAME}/agent)",
+            alxa_name(&agent_dir_env_var())
+        );
         assert!(text.contains(&agent_dir));
         assert!(text.contains(&format!("~/{CONFIG_DIR_NAME}/agent/sessions/--path--/session.jsonl")));
-        assert!(text.contains(&session_dir_env_var()));
+        assert!(text.contains(&alxa_name(&session_dir_env_var())));
     }
 }

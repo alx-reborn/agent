@@ -64,6 +64,8 @@ Things added on top of a structure are not structure pieces. Compaction is one (
 would be another). There is no extension system yet. Compaction is on by default, and its socket
 (`Pieces::compactor`) is in the code; structure files leave it alone.
 
+A structure that forbids something still loads extensions. They are trusted code: the restriction holds for the model, not for an extension, which can use the keys and the machine itself.
+
 ## Checks
 
 The structures are their own crate, so editing one rebuilds only `alx-structures` and links.

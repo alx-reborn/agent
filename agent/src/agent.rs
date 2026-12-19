@@ -32,7 +32,11 @@ pub fn binary(configured: Option<OsString>, own_path: &Path) -> PathBuf {
 /// variables of every provider are removed so only the account is used. Nothing else is added.
 pub fn command(bin: &Path, account_dir: &Path, args: &[&str]) -> Command {
     let mut command = Command::new(bin);
-    command.env("PI_CODING_AGENT_DIR", account_dir).args(args);
+    // Both names: `ALXA_*` wins over `PI_*`, so a value the user has set cannot replace it.
+    command
+        .env("PI_CODING_AGENT_DIR", account_dir)
+        .env("ALXA_CODING_AGENT_DIR", account_dir)
+        .args(args);
     for variable in providers::key_variables() {
         command.env_remove(variable);
     }
@@ -127,6 +131,10 @@ mod tests {
         let envs: Vec<_> = c.get_envs().collect();
         assert!(envs.contains(&(
             "PI_CODING_AGENT_DIR".as_ref(),
+            Some(Path::new("/a/work").as_os_str())
+        )));
+        assert!(envs.contains(&(
+            "ALXA_CODING_AGENT_DIR".as_ref(),
             Some(Path::new("/a/work").as_os_str())
         )));
         for variable in ["ANTHROPIC_API_KEY", "MINIMAX_API_KEY", "OPENAI_API_KEY"] {
